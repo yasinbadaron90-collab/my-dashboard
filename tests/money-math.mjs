@@ -270,4 +270,62 @@ console.log('\nheld money and the month net (v152v)');
   });
 }
 
+console.log('held pocket guards');
+{
+  const src = read('savings.js');
+  const mk = (fund, ans) => {
+    const log = { archived:[], opened:[], asked:[] };
+    const c = vm.createContext({ funds:[fund], confirm: m => { log.asked.push(m); return ans; },
+      archiveFund: id => log.archived.push(id), openDeleteFundConfirm: id => log.opened.push(id) });
+    vm.runInContext(grab(src,'deleteFund') + '\n' + grab(src,'_okToClearHeld'), c);
+    return { c, log };
+  };
+  const dep = [{ id:'a', amount:5, date:'2026-11-05' }];
+  t('deleting a held pocket with history archives it instead of purging', () => {
+    const { c, log } = mk({ id:'p', name:'T', heldFor:'Tariq', deposits:dep }, true);
+    c.deleteFund('p');
+    assert.deepEqual([log.archived, log.opened], [['p'], []]);
+  });
+  t('cancelling that prompt leaves the held pocket alone', () => {
+    const { c, log } = mk({ id:'p', name:'T', heldFor:'Tariq', deposits:dep }, false);
+    c.deleteFund('p');
+    assert.deepEqual([log.archived, log.opened], [[], []]);
+  });
+  t('own pockets and empty held pockets still delete as before', () => {
+    for(const f of [{ id:'p', name:'Own', deposits:dep }, { id:'p', name:'New', heldFor:'X', deposits:[] }]){
+      const { c, log } = mk(f, true); c.deleteFund('p');
+      assert.deepEqual([log.archived, log.opened, log.asked.length], [[], ['p'], 0]);
+    }
+  });
+  t('clearing Held for on a pocket with history asks first', () => {
+    const f = { id:'p', name:'T', heldFor:'Tariq', deposits:dep };
+    const no = mk(f, false); assert.equal(no.c._okToClearHeld(f, ''), false); assert.equal(no.log.asked.length, 1);
+    assert.equal(mk(f, true).c._okToClearHeld(f, ''), true);
+  });
+  t('keeping or changing the name, or no history, does not ask', () => {
+    const f = { id:'p', name:'T', heldFor:'Tariq', deposits:dep };
+    const x = mk(f, false);
+    assert.equal(x.c._okToClearHeld(f, 'Tariq B'), true);
+    assert.equal(x.c._okToClearHeld({ name:'n', deposits:dep }, ''), true);
+    assert.equal(x.c._okToClearHeld({ name:'n', heldFor:'X', deposits:[] }, ''), true);
+    assert.equal(x.log.asked.length, 0);
+  });
+  t('saveFund: cancelling the clear prompt changes nothing; accepting saves', () => {
+    for(const ans of [false, true]){
+      const f = { id:'p', name:'T', emoji:'a', heldFor:'Tariq', deposits:dep };
+      const val = { fName:'Renamed', fGoal:'10', fWeekly:'0', fStart:'2026-01-01', fDeadline:'', fHeldFor:'' };
+      const c = vm.createContext({ funds:[f], editingId:'p', selEmoji:'a', selColor:'#fff', targetType:'monthly', confirm:() => ans,
+        document:{ getElementById: k => ({ value: val[k] }) }, alert(){}, saveFunds(){}, closeModal(){}, renderFunds(){}, showBackupReminder(){}, uid:() => 'x' });
+      vm.runInContext(grab(src,'saveFund') + '\n' + grab(src,'_okToClearHeld'), c);
+      c.saveFund();
+      assert.deepEqual([f.name, f.heldFor], ans ? ['Renamed', undefined] : ['T', 'Tariq']);
+    }
+  });
+  t('an archived held pocket still keeps its spends out of your own', () => {
+    const c = vm.createContext({ funds:[{ id:'p', heldFor:'Tariq', archived:true, deposits:[{ amount:50, txnType:'out', cfPosted:true, date:'2026-11-05' }] }] });
+    vm.runInContext(grab(read('borrow.js'),'_heldSpendAdj'), c);
+    assert.equal(c._heldSpendAdj('2026-11'), 50);
+  });
+}
+
 console.log('\n' + (process.exitCode ? '❌ FAILED' : '✅ ' + passed + ' checks passed'));

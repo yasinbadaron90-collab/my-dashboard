@@ -101,6 +101,7 @@ function renderFunds(){
           ctaOnclick: 'openNewFund()'
         })+'</div>'
       : '<div style="grid-column:1/-1;text-align:center;padding:48px 24px;color:var(--muted);font-size:13px;letter-spacing:1px;">No savings funds yet.<br><span style="font-size:11px;color:#2a2a2a;">Tap <strong style="color:var(--muted);">+ New Savings Fund</strong> to get started.</span></div>';
+    renderArchivedSection();   // v152z: archived pockets stay reachable
     renderBankStrip();
     return;
   }
@@ -553,6 +554,7 @@ function saveFund(){
   const isNew=!editingId;
   if(editingId){
     const f=funds.find(x=>x.id===editingId);
+    if(!_okToClearHeld(f, heldFor)) return;   // v152z
     Object.assign(f,{name,emoji:selEmoji,color:selColor,goal,weekly,targetType,start,deadline,isExpense:f.isExpense||false});
     if(heldFor) f.heldFor = heldFor; else delete f.heldFor;   // v149w
   } else {
@@ -600,7 +602,20 @@ function deleteFund(id){
   // so it's clear what's being deleted (the old native confirm was generic).
   var fund = funds.find(function(f){ return f.id===id; });
   if(!fund) return;
+  // v152z: the "held" flag lives on the pocket, so purging it would turn the held money's
+  // payments back into YOUR spending. A held pocket with history is archived instead.
+  if((fund.heldFor||'').trim() && (fund.deposits||[]).length){
+    if(confirm('"'+fund.name+'" holds money for '+fund.heldFor.trim()+'.\n\nDeleting it would count those payments as your own, so it will be archived instead (history stays). Archive it?')) archiveFund(id);
+    return;
+  }
   openDeleteFundConfirm(id);
+}
+
+// v152z: clearing "Held for" recounts the pocket's history as your own money - ask first.
+function _okToClearHeld(f, newName){
+  var was = (f.heldFor||'').trim();
+  if(!was || (newName||'').trim() || !(f.deposits||[]).length) return true;
+  return confirm('Clear "Held for '+was+'"?\n\nThis pocket\'s history, including this month\'s payments, will then count as your own money.');
 }
 
 function openDeleteFundConfirm(id){

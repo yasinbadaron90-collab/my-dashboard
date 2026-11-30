@@ -412,7 +412,7 @@ function buildOdinLaunchAlerts(){
 
   // ── Savings funds low ──
   try{
-    (funds||[]).filter(function(f){ return !f.isExpense&&f.goal>0; }).forEach(function(f){
+    (funds||[]).filter(function(f){ return !f._deleted&&!f.archived&&!f.isExpense&&f.goal>0; }).forEach(function(f){
       var saved = fundTotal(f);
       var pct = saved/f.goal;
       if(pct >= 1){
@@ -425,7 +425,9 @@ function buildOdinLaunchAlerts(){
           actions:[
             { label:'Deposit', fn: function(){ goToTab('savings'); } },
             { label:'Delete fund', fn: function(){
-              if(confirm('Delete fund "'+f.name+'"? All deposits will be lost.')){
+              // v152z: held pocket with history - deleteFund shows its own (archive) confirm
+              var held = (f.heldFor||'').trim() && (f.deposits||[]).length;
+              if(held || confirm('Delete fund "'+f.name+'"? All deposits will be lost.')){
                 deleteFund(fId);
                 renderOdinTab();
               }
