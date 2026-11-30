@@ -42,6 +42,7 @@ For new features: money must enter, leave or move through a pocket (Money In / S
 | routine.js | Recurring tasks + priorities |
 | school.js | School events/tasks |
 | prayer.js | Prayer tracker, times, heatmap |
+| push.js | Push notifications: enable, test, renew the phone's push address (v152y). Tests: tests/push.mjs |
 | info.js | ⓘ explainer popups |
 | sw.js | Service worker, `CACHE_VERSION`, `SHELL_ASSETS` |
 | fonts/ | Self-hosted woff2 (Syne, DM Mono, DM Sans, latin). Declared by `@font-face` in `app.css`, precached in `SHELL_ASSETS`. No Google Fonts link. |
@@ -93,3 +94,5 @@ v152o: `planRoutedInCycle` (calc.js) no longer drops everything added before a p
 - v152t: Fuel statement budget row also covers the current pay cycle so far (range starts on a 25th and ends on or before that cycle's 24th; label 'BUDGET LEFT SO FAR'). It was missing for 25 Oct to 22 Nov. Other custom ranges still get none.
 - v152v: Home "Needs attention" cash-flow figure fixed. `_heldCashFlowAdj` (borrow.js) now caps a held pocket's inflow by balance PLUS this month's spends out of it, so money held for Tariq that was later spent no longer counts as income (Nov 2026 showed a fake R12 986,18 surplus; real net is -R1 013,81 before salary lands).
 - v152u: Fuel statement budget row also shows when the range ends on the 25th (e.g. 25 Oct to 25 Nov). Spend dated after the cycle's 24th is left out of the budget sum (`_fuelCycleEnd` in core.js); the TOTAL SPENT figure still counts it. Ranges ending after the 25th still get none.
+- v152y: push moved from core.js to push.js. One device owns the push address: a claim `{id, claimedAt}` in device-only `yb_push_owner_v1`, also saved as `deviceId`/`claimedAt` inside `yb_push_subscription`. Each Enable stamps a new `claimedAt` (device clock); checks keep it. Set by Enable, or claimed when the browser's address matches a cloud record with no id. A device gives up only when the cloud has another id with a NEWER `claimedAt`. After the first successful cloud pull, and when the app becomes visible, the owner compares the SERVER copy with its live address: it re-subscribes if gone, saves if the cloud differs, and replaces it if the Worker recorded 404/410 for it (`yb_prayer_push_state_v1.lastError`). Nothing can be repaired while the app stays closed. Test renews once on 404/410. `fbPushAll` skips the push key. Worker (not in repo) must write `lastError`/`lastOk`.
+- v152y: SHARED WEB ADDRESS. YB Maps lives on the same github.io origin. Only unregister the service worker whose scope is this app's, and only delete caches starting `my-dashboard-`. Removing the registration kills the push address.

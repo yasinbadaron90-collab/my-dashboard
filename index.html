@@ -20,7 +20,7 @@ if('serviceWorker' in navigator){
   if(localStorage.getItem('app_version') !== APP_VERSION){
     // Major version bump — fully unregister so the new SW installs cleanly
     navigator.serviceWorker.getRegistrations().then(function(regs){
-      regs.forEach(function(reg){ reg.unregister(); });
+      regs.forEach(function(r){ if(r.scope === new URL('./', location.href).href) r.unregister(); });
     });
     localStorage.setItem('app_version', APP_VERSION);
   }
@@ -1377,7 +1377,7 @@ function _showUpdateToast(worker){
         <span style="font-size:22px;line-height:1;">🔔</span>
         <div>
           <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:#7090f0;margin-bottom:3px;">Push Notifications</div>
-          <div style="font-size:11px;color:#3a4a8a;line-height:1.6;">Enables this device to receive alerts even when the app is closed. Step 1 of the full pipeline — nothing sends a push yet, this just registers the device.</div>
+          <div style="font-size:11px;color:#3a4a8a;line-height:1.6;">Prayer alerts, even when the app is closed. Enable on your phone only. The app renews the address when you open it.</div>
         </div>
       </div>
       <button onclick="enablePushNotifications()" style="width:100%;padding:10px;background:#12123a;border:1px solid #2a2a5a;border-radius:6px;color:#7090f0;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;font-weight:700;transition:opacity .15s;" onmouseover="this.style.opacity='.8'" onmouseout="this.style.opacity='1'">🔔 Enable Notifications</button>
@@ -2376,6 +2376,7 @@ function _showUpdateToast(worker){
 </div>
   <!-- App modules — load order matters -->
   <script src="core.js"></script>
+  <script src="push.js"></script>
   <script src="calc.js"></script>
   <script src="passengers.js"></script>
   <script src="money.js"></script>

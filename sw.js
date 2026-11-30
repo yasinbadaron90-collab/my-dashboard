@@ -17,7 +17,7 @@
 // To force every client to upgrade: bump CACHE_VERSION below.
 // ════════════════════════════════════════════════════════════════════
 
-const CACHE_VERSION = 'v152x';
+const CACHE_VERSION = 'v152y';
 const SHELL_CACHE   = 'my-dashboard-shell-' + CACHE_VERSION;
 // CDN cache has its OWN version, independent of app bumps, so Chart.js and
 // the Firebase SDK aren't re-downloaded on every release. Bump CDN_VERSION
@@ -35,6 +35,7 @@ const SHELL_ASSETS = [
   '/my-dashboard/index.html',
   '/my-dashboard/app.css',
   '/my-dashboard/core.js',
+  '/my-dashboard/push.js',
   '/my-dashboard/calc.js',
   '/my-dashboard/passengers.js',
   '/my-dashboard/money.js',
@@ -118,7 +119,8 @@ self.addEventListener('activate', event => {
     const keys = await caches.keys();
     // Keep only the current versioned caches; nuke everything else.
     await Promise.all(keys.map(k => {
-      if(k !== SHELL_CACHE && k !== CDN_CACHE) return caches.delete(k);
+      // YB Maps shares this web address: never touch another app's caches.
+      if(k.startsWith('my-dashboard-') && k !== SHELL_CACHE && k !== CDN_CACHE) return caches.delete(k);
     }));
     await self.clients.claim();
   })());

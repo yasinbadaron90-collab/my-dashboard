@@ -838,14 +838,14 @@ function forceReloadApp(){
     .then(function(){
       if('caches' in window){
         return caches.keys().then(function(keys){
-          return Promise.all(keys.map(function(k){ return caches.delete(k); }));
+          return Promise.all(keys.filter(function(k){ return k.indexOf('my-dashboard-') === 0; }).map(function(k){ return caches.delete(k); }));
         });
       }
     })
     .then(function(){
       if('serviceWorker' in navigator){
         return navigator.serviceWorker.getRegistrations().then(function(regs){
-          return Promise.all(regs.map(function(r){ return r.unregister(); }));
+          return Promise.all(regs.filter(function(r){ return r.scope === new URL('./', location.href).href; }).map(function(r){ return r.unregister(); }));
         });
       }
     })
@@ -958,11 +958,11 @@ async function hardResetServiceWorker(){
     // Unregister all service workers
     if('serviceWorker' in navigator){
       const regs = await navigator.serviceWorker.getRegistrations();
-      for(const reg of regs) await reg.unregister();
+      for(const r of regs) if(r.scope === new URL('./', location.href).href) await r.unregister();
     }
     // Delete all caches
     const keys = await caches.keys();
-    for(const key of keys) await caches.delete(key);
+    for(const key of keys) if(key.startsWith('my-dashboard-')) await caches.delete(key);
     alert('Cache cleared! App will now reload with fresh files.');
     window.location.reload(true);
   } catch(e){

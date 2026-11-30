@@ -255,6 +255,7 @@ var FB_EXCLUDED_KEYS = [
   'yb_sync_dirty_v1',               // v150r: this device's not-yet-uploaded keys -- per-device by definition
   'yb_sync_base_v1',                // v150r: what this device last knew the cloud held -- per-device
   'yb_sync_conflicts_v1',           // v150r: this device's copy saved when both devices changed the same data
+  'yb_push_owner_v1',               // v152y: this device owns the push subscription -- per-device by definition
   'yb_cf_fold_v1',                  // v152n: which Cash Flow panels are folded -- cosmetic, per-device
   'yb_last_backup_v1'               // v152m: when THIS device last downloaded a backup file -- per-device by definition
 ];
@@ -506,6 +507,9 @@ function _fbPullAll(){
       }
       // v150r: shown now, or after the reload above (the stash survives it).
       if(!willReload) setTimeout(_fbShowConflictNotice, 1200);
+      // v152y: cloud and device agree now -- check this phone's push address.
+      _fb.pulled = true;
+      if(!willReload && typeof pushHealthCheck === 'function') pushHealthCheck();
     })
     .catch(function(e){
       console.warn('[Firebase] Pull failed:', e);
@@ -523,6 +527,9 @@ function fbPushAll(silent, onDone){
   _fbUpdateStatus('syncing');
   var promises = [];
   FB_SYNC_KEYS.forEach(function(key){
+    // v152y: only the owning phone writes the push address (push.js). A bulk
+    // upload or a restore from another device must not replace it.
+    if(key === 'yb_push_subscription') return;
     var val = lsGet(key);
     if(val && val !== 'null'){
       var p = _fb.db
