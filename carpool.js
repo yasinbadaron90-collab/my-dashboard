@@ -1099,11 +1099,17 @@ function buildPDF(passenger,from,to,totalAmt,tripData,borrowData,tripTotal,borro
     borrowData.forEach(function(b){
       if(y>bottomMargin){y=newPage();}
       const label=b.date+(b.note?' \u00B7 '+b.note:'');
-      doc.setTextColor(85,85,85);doc.setFontSize(11);doc.setFont('helvetica','normal');doc.text(label,20,y);
+      doc.setTextColor(85,85,85);doc.setFontSize(11);doc.setFont('helvetica','normal');
+      // long notes wrap onto more lines so they never run into the amount on the right
+      const lblLines=doc.splitTextToSize(label,115);
+      const extra=(lblLines.length-1)*5;
+      if(y+extra>bottomMargin){y=newPage();doc.setFontSize(11);doc.setFont('helvetica','normal');}   // newPage() leaves 8 pt
+      doc.setTextColor(85,85,85);
+      lblLines.forEach(function(ln,li){doc.text(ln,20,y+li*5);});
       doc.setTextColor(167,139,250);
       doc.text('R'+b.amount+(b.paid?'  PAID':'  OWING'),190,y,{align:'right'});
-      doc.setDrawColor(30,30,30);doc.setLineWidth(0.2);doc.line(20,y+4,190,y+4);
-      y+=13;
+      doc.setDrawColor(30,30,30);doc.setLineWidth(0.2);doc.line(20,y+4+extra,190,y+4+extra);
+      y+=13+extra;
     });
   }
 

@@ -1450,15 +1450,19 @@ function _buildPersonPDF(p){
     if(y > bottomMargin){ y = newPage(); }
     var label = e.date + (e.note ? ' · '+e.note : '');
     doc.setFontSize(11); doc.setFont('helvetica','normal');
+    // long notes wrap onto more lines so they never run into the amount on the right
+    var lblLines = doc.splitTextToSize(label, 120);
+    var extra = (lblLines.length - 1) * 5;
+    if(y + extra > bottomMargin){ y = newPage(); doc.setFontSize(11); doc.setFont('helvetica','normal'); }   // newPage() leaves 8 pt
+    doc.setTextColor(85,85,85);
+    lblLines.forEach(function(ln, li){ doc.text(ln, 20, y + li*5); });
     if(e.type === 'repay'){
-      doc.setTextColor(85,85,85); doc.text(label, 20, y);
       doc.setTextColor(112,144,240); doc.text('Repaid -R'+Number(e.amount).toLocaleString('en-ZA'), 190, y, {align:'right'});
     } else {
-      doc.setTextColor(85,85,85); doc.text(label, 20, y);
       doc.setTextColor(167,139,250); doc.text('Lent R'+Number(e.amount).toLocaleString('en-ZA'), 190, y, {align:'right'});
     }
-    doc.setDrawColor(25,25,25); doc.setLineWidth(0.2); doc.line(20,y+3,190,y+3);
-    y += 12;
+    doc.setDrawColor(25,25,25); doc.setLineWidth(0.2); doc.line(20,y+3+extra,190,y+3+extra);
+    y += 12 + extra;
   });
 
   // Totals
