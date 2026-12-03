@@ -1368,6 +1368,24 @@ function exportPersonPDF(btn){
   }
 }
 
+// Statements go to other people: the app's own repayment notes name your pockets, banks and wallets
+// ("... (via FNB) into pocket: Emergency_Vault"). Show only "Repayment received" (plus any words you typed yourself).
+function pdfSafeNote(note, type){
+  var n = String(note || '').trim();
+  if(!n) return '';
+  var internal = /borrowed money repaid by|\(via [^)]*\)|into pocket|pocket:|logged via|logged to a pocket|not separately logged|into (the )?cash wallet/i;
+  if(!internal.test(n)) return n;
+  // a partial-payment tag the app adds at the end, e.g. " (R50.00 partial 2026-12-01)", is safe and worth keeping
+  var partial = '';
+  var pm = n.match(/\s*\(R[\d.,\s]+ partial [^)]*\)\s*$/);
+  if(pm){ partial = ' ' + pm[0].trim(); n = n.slice(0, pm.index); }
+  var parts = n.split(' \u00B7 ');
+  var extra = parts.length > 1 ? parts.slice(1).join(' \u00B7 ').trim() : '';
+  if(extra && internal.test(extra)) extra = '';
+  var base = /^(first\s+)?instalment/i.test(n) ? 'Instalment received' : (type === 'repay' ? 'Repayment received' : 'Money lent');
+  return base + (extra ? ' \u00B7 ' + extra : '') + partial;
+}
+
 function _buildPersonPDF(p){
   var owing = p.borrowed - p.repaid;
   var settled = owing <= 0;
@@ -1448,7 +1466,8 @@ function _buildPersonPDF(p){
 
   sortedEntries.forEach(function(e){
     if(y > bottomMargin){ y = newPage(); }
-    var label = e.date + (e.note ? ' · '+e.note : '');
+    var safeNote = pdfSafeNote(e.note, e.type);
+    var label = e.date + (safeNote ? ' · '+safeNote : '');
     doc.setFontSize(11); doc.setFont('helvetica','normal');
     // long notes wrap onto more lines so they never run into the amount on the right
     var lblLines = doc.splitTextToSize(label, 120);

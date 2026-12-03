@@ -979,7 +979,7 @@ function _generateStatementsWork(){
       return dl+' — '+fmtR(amt)+(paid?' ✓':' ⏳')+(cr?' · '+_creditKind(ds,amt)+' · '+fmtR(cr)+' credit'+rf:'');
     });
     const waBorrowSection=borrows.length
-      ?'\n\n💸 *Borrowed:*\n'+borrows.map(function(b){return b.date+(b.note?' ('+b.note+')':'')+' — '+fmtR(b.amount)+(b.paid?' ✓':' ⏳');}).join('\n')
+      ?'\n\n💸 *Borrowed:*\n'+borrows.map(function(b){var bn=(typeof pdfSafeNote==='function')?pdfSafeNote(b.note,b.type):(b.note||'');return b.date+(bn?' ('+bn+')':'')+' — '+fmtR(b.amount)+(b.paid?' ✓':' ⏳');}).join('\n')
       :'';
     const waSummary='\n\n*Total Trips: '+fmtR(tripTotal)+'*'
       +(borrowTotal>0?'\n*Borrowed: '+fmtR(borrowTotal)+'*':'')
@@ -1098,7 +1098,8 @@ function buildPDF(passenger,from,to,totalAmt,tripData,borrowData,tripTotal,borro
     y+=10;
     borrowData.forEach(function(b){
       if(y>bottomMargin){y=newPage();}
-      const label=b.date+(b.note?' \u00B7 '+b.note:'');
+      const bNote=(typeof pdfSafeNote==='function')?pdfSafeNote(b.note,b.type):(b.note||'');   // v153b: no pocket/bank names on a statement
+      const label=b.date+(bNote?' \u00B7 '+bNote:'');
       doc.setTextColor(85,85,85);doc.setFontSize(11);doc.setFont('helvetica','normal');
       // long notes wrap onto more lines so they never run into the amount on the right
       const lblLines=doc.splitTextToSize(label,115);
