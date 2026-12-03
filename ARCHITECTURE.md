@@ -42,6 +42,7 @@ For new features: money must enter, leave or move through a pocket (Money In / S
 | routine.js | Recurring tasks + priorities |
 | school.js | School events/tasks |
 | prayer.js | Prayer tracker, times, heatmap |
+| pdf-light.js | Makes dark-themed PDF exports print on a white page (v154a). Wraps jsPDF as the CDN script loads: when a document paints a full dark page it turns white and later text/fill/line colours are converted. Builders are unchanged. |
 | push.js | Push notifications: enable, test, renew the phone's push address (v152y). Tests: tests/push.mjs |
 | info.js | ⓘ explainer popups |
 | sw.js | Service worker, `CACHE_VERSION`, `SHELL_ASSETS` |

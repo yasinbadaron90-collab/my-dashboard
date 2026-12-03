@@ -263,8 +263,8 @@ function renderCars(){
       card.style.cssText = 'background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:20px;';
       card.innerHTML =
         // Slim header — name + plate + total spent only (year/note/VIN/engine moved to modal)
-        '<div style="background:#111;padding:14px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">'
-          +'<div>'
+        '<div style="background:#111;padding:14px 16px;border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px;">'
+          +'<div style="min-width:0;">'
             +'<div style="font-family:\'Syne\',sans-serif;font-weight:800;font-size:17px;color:var(--text);">'+car.name+'</div>'
             +(car.plate?'<div style="font-size:11px;color:#f2a830;letter-spacing:2px;margin-top:4px;font-weight:700;display:inline-block;">🔖 '+car.plate+'</div>':'')
             +(typeof renderAdvisoryBadge==='function' ? renderAdvisoryBadge(car) : '')

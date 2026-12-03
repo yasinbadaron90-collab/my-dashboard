@@ -1588,16 +1588,16 @@ function _showUpdateToast(worker){
     </div>
 
     <!-- Summary pills -->
-    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:24px;">
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:24px;">
       <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;">
         <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Total Lent</div>
-        <div id="moTotalLent" style="font-family:'Syne',sans-serif;font-weight:700;font-size:22px;color:#a78bfa;">R0</div>
+        <div id="moTotalLent" style="font-family:'Syne',sans-serif;font-weight:700;font-size:20px;white-space:nowrap;color:#a78bfa;">R0</div>
       </div>
       <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;">
         <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Repaid</div>
-        <div id="moTotalRepaid" style="font-family:'Syne',sans-serif;font-weight:700;font-size:22px;color:var(--accent);">R0</div>
+        <div id="moTotalRepaid" style="font-family:'Syne',sans-serif;font-weight:700;font-size:20px;white-space:nowrap;color:var(--accent);">R0</div>
       </div>
-      <div style="background:#1a1000;border:1px solid #5a3a00;border-radius:10px;padding:14px;">
+      <div style="background:#1a1000;border:1px solid #5a3a00;border-radius:10px;padding:14px;grid-column:1 / -1;text-align:center;">
         <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#f2a830;margin-bottom:6px;">Still Owed</div>
         <div id="moTotalOwing" style="font-family:'Syne',sans-serif;font-weight:700;font-size:22px;color:#f2a830;">R0</div>
       </div>
@@ -2376,6 +2376,7 @@ function _showUpdateToast(worker){
 </div>
   <!-- App modules — load order matters -->
   <script src="core.js"></script>
+  <script src="pdf-light.js"></script>
   <script src="push.js"></script>
   <script src="calc.js"></script>
   <script src="passengers.js"></script>
