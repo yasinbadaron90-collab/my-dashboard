@@ -476,6 +476,12 @@ function _auCheckRepaymentResolution(){
         if(!loan.paid){
           issues.push(label + ': ' + _auFmtR(amt) + ' loan (' + loan.date + ') should be settled by repayments already made, but is still flagged unpaid — the Lezaun-class gap');
         }
+      } else {
+        // v154c: a part-payment belongs to the OLDEST UNPAID loan it cannot fully cover; it must
+        // not carry on and "settle" a later loan (Tariq: 35c over-paid in Sep falsely settled the
+        // R0,35 loan made in Dec). A loan already flagged paid that the pool can't cover was
+        // settled some other way (e.g. carpool Mark Paid), so it must NOT eat the pool.
+        if(!loan.paid) remaining = 0;
       }
     });
   }
