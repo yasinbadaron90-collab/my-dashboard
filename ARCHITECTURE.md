@@ -2,6 +2,8 @@
 
 Read this first. Then open only the file(s) the task needs. Rules and money conventions live in the `yb-dashboard-rules` skill.
 
+**Rule (Yasin, 6 Dec 2026): everything Claude does gets written into this file, in the same commit as the change. No exceptions, never later.** New or changed feature, behaviour, file, storage key, test, service, release step or rule: write it here (and in the matching section) before saying the work is done. A new chat reads only this file and the skills, so anything not written here is lost. Check the file before reporting "done". The same rule applies to `ARCHITECTURE.md` in the YB Maps repo.
+
 ## Shape
 - Vanilla JS PWA, no build step. GitHub Pages from `main` root.
 - 27 plain `<script>` files share globals; load order is set in `index.html` (core.js first, firebase-sync.js last).
