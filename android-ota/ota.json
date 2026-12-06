@@ -1,0 +1,159 @@
+{
+ "ver": "v154c",
+ "seq": 1,
+ "minBinary": 18,
+ "files": {
+  "advisories.js": {
+   "sha": "7d23e0a62e0ad880b9a23221e141bbe754aeed9df771777fca7332b071baaf99",
+   "size": 25984
+  },
+  "app.css": {
+   "sha": "7648771f161ef389c75a39eab8a79611a95685d1a6bf99424172196ac7476265",
+   "size": 55874
+  },
+  "audit.js": {
+   "sha": "e7142bf1f9157fc904c9c7fd78de96417915718fd76ebbb68405ff65543150da",
+   "size": 64852
+  },
+  "bankfeed.js": {
+   "sha": "3c50fa5b418e5e1919206c12bc16b53a8932318af1038dfb0560d648fa58af84",
+   "size": 27684
+  },
+  "borrow.js": {
+   "sha": "bf73f76335232b2ce1705386adb8ed51ac5800ae121f06f475b5580b1d14fa7b",
+   "size": 70326
+  },
+  "calc.js": {
+   "sha": "aa391fe3facbaf7893b94006141f6ec24853b138d2d817fb23f5fc11f51ab036",
+   "size": 9620
+  },
+  "carpool.js": {
+   "sha": "1d11662d9be444ad4fbed66b0c1c704014a11a12b47bee0be9902a6b06918a86",
+   "size": 184148
+  },
+  "cars.js": {
+   "sha": "36c11a7b14aff35505bcc61e502b975bad784f558647a866018c638516a726b1",
+   "size": 77972
+  },
+  "cashflow.js": {
+   "sha": "cba7f3049e1cfc136365df3ead3d0fb3adf843d32ebdc6ee9f3be6237da8d194",
+   "size": 83554
+  },
+  "core.js": {
+   "sha": "74bb1ce1915aab89ae246de70bb2fdb443017281d5a5480a46947f063d9267e3",
+   "size": 66712
+  },
+  "firebase-sync.js": {
+   "sha": "603fcb52a4528c350ff1d74ca7d859f7baab204305e703383b7698be5deea221",
+   "size": 31479
+  },
+  "forecast.js": {
+   "sha": "9d846704ca05cad51cad42acf640aff8ed70aa2719c7af412e6f9166e9b17373",
+   "size": 17943
+  },
+  "home.js": {
+   "sha": "9f70ecfad381c09ffc0d026c8f4fae8e6e560bd38534f2a04ee893a449f7fb90",
+   "size": 64349
+  },
+  "icon-192.png": {
+   "sha": "0d5ac17e8c57d9f1ed74a52231554824ef04ca539723bf462da611c9fac00372",
+   "size": 7494
+  },
+  "icon-512.png": {
+   "sha": "368cf80d9e5fcc45d689962af22dcaa72c17f3bedbebfc735e8898fa3efdd300",
+   "size": 23653
+  },
+  "inbox.js": {
+   "sha": "2294617f8467e55cc82a440d3bdd72d7983aeb6d80058b665ffdecac56971d63",
+   "size": 4690
+  },
+  "index.html": {
+   "sha": "86a461b4aee459ade97c277f1643a2162f0004ea5b1004fde128a95686b0cf88",
+   "size": 236012
+  },
+  "info.js": {
+   "sha": "22dd1adadb2d5e7b61769e6d9c065b4dde4b05d934f0ef15016e03eee3774c8c",
+   "size": 2640
+  },
+  "instalments.js": {
+   "sha": "ec2aa59f52ca22ba8a274fd144cb85075ee18027d583e5650c344de3c82bd192",
+   "size": 63424
+  },
+  "logo.webp": {
+   "sha": "e6d1d33deaac6701abadb2228c7ae33973eb2165f15245e897572153cb03c078",
+   "size": 14368
+  },
+  "manifest.json": {
+   "sha": "08f425db6876ec8304c8dc8758bc554576f155a239f91af60d4d8ae3fc7d0c4e",
+   "size": 1035
+  },
+  "money.js": {
+   "sha": "19d505de998b1b8a3bd710c8dee875f37597d406a1820a28b1b91bda5ed897ed",
+   "size": 105255
+  },
+  "moneyin.js": {
+   "sha": "53d3730c0e7ad5e201c1858418f540b3d0e2c6ada0b1cc13f89f76b0d8ad9773",
+   "size": 70930
+  },
+  "move.js": {
+   "sha": "4f362280e590ec87677f3005ec0fba1f9d732ff07579dea35177e2311d2e1234",
+   "size": 16388
+  },
+  "native-bridge.js": {
+   "sha": "e8e2b06e7ac4fc1a9585e4c1e4cc86bb80b94a3d989010f680acd4164eac91b6",
+   "size": 16438
+  },
+  "odin-scanner.js": {
+   "sha": "d08f7490fc1fdb11e2dc9ad54e3771eb6f28d523ff4adbd48267ff57bd7ce22f",
+   "size": 24226
+  },
+  "odin.js": {
+   "sha": "b0f5b5c97d01b832832f53ba685cf93eb26f903eb8f02deb54634c005637e643",
+   "size": 22667
+  },
+  "odin_chat.js": {
+   "sha": "d55f8bd44175fed9f8bae79edf3f940d10f6831eda2aafd100a0bad73e52e63d",
+   "size": 36316
+  },
+  "passengers.js": {
+   "sha": "2194e922374c8a3a4d0232060f772d84b5aca41b2fd227bf77bc37968163cdf9",
+   "size": 11820
+  },
+  "pdf-light.js": {
+   "sha": "82332079431578066444e11a932f3dbd5ce95237ff3e5658ed87f2cf58322f80",
+   "size": 5779
+  },
+  "prayer.js": {
+   "sha": "51fedf76b6e6ed01b438c27aee6d3edfdaceded2d7dc0caedf78a6d6d789c190",
+   "size": 24644
+  },
+  "push.js": {
+   "sha": "a4dfb809ead84a192fa1e24ddb17bf19590ab115309e21bb1d4832189d2f4068",
+   "size": 11532
+  },
+  "quick.html": {
+   "sha": "86a6e644763ed993f50ce65dd8189ce2ddb0eeae890b9c89507dacc60a65041b",
+   "size": 8559
+  },
+  "routine.js": {
+   "sha": "1bfdae19ca0636988768aa593801270f16b0ab509d6433ae758f5a88612622e1",
+   "size": 43392
+  },
+  "savings.js": {
+   "sha": "da75136aa4ca69105807e88fee6f08f5c5958d7cea51b5866492b6589418035a",
+   "size": 94612
+  },
+  "school.js": {
+   "sha": "6d1c6a1905397da8ecf10d578e073700aee76afea7eadfd90cde2313755891b2",
+   "size": 72473
+  },
+  "settings.js": {
+   "sha": "78184c212c60a131f04e0b14dd05c928c9f5b65dc22ca2c53ca0bddf49d91acd",
+   "size": 53105
+  },
+  "spend.js": {
+   "sha": "7ef4f9266df13e424f0c11509a96dafe984887a1a10583c50a89c3f595a6b78f",
+   "size": 25495
+  }
+ }
+}

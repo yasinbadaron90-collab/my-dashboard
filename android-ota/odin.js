@@ -1,0 +1,535 @@
+// Odin: command centre, alerts, tab render
+
+// ══════════════════════════════════════════════════════════════
+// 🧠 ODIN COMMAND CENTRE TAB
+// ══════════════════════════════════════════════════════════════
+
+// ── Odin auto-refresh — call after any save/delete ──
+function odinRefreshIfOpen(){
+  try{
+    var odinPage = document.getElementById('page-odin');
+    if(odinPage && odinPage.classList.contains('active')) renderOdinTab();
+  }catch(e){}
+}
+
+function renderOdinTab(){
+  var now = new Date();
+  var mk  = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+  var hour = now.getHours();
+  var timeGreet = hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';
+
+  // Greeting
+  var greetEl = document.getElementById('odinTabGreeting');
+  if(greetEl) greetEl.textContent = timeGreet+', '+( currentUser||'Yasin')+'. Here\'s your financial overview.';
+
+  // ── ALERTS ──
+  _renderOdinTabAlerts(now, mk);
+
+  // ── SNAPSHOT ──
+  _renderOdinTabSnapshot(mk);
+
+  // ── RECENT ACTIVITY ──
+  _renderOdinTabActivity(mk);
+}
+
+function _renderOdinTabAlerts(now, mk){
+  var container = document.getElementById('odinTabAlerts');
+  if(!container) return;
+  var alerts = buildOdinLaunchAlerts();
+  container.innerHTML = '';
+
+  if(!alerts.length){
+    var ok = document.createElement('div');
+    ok.style.cssText = 'background:#0d1a00;border:1px solid #1a3a00;border-radius:10px;padding:14px 16px;font-size:12px;color:#5a8800;';
+    ok.textContent = '✅ All clear — nothing urgent right now.';
+    container.appendChild(ok);
+    return;
+  }
+
+  alerts.forEach(function(a){
+    var bg     = a.level==='red'?'#1a0505':a.level==='amber'?'#1a1000':'#0d1a00';
+    var border = a.level==='red'?'#3a1a1a':a.level==='amber'?'#3a2a00':'#1a3a00';
+    var color  = a.level==='red'?'#f23060':a.level==='amber'?'#f2a830':'#5a8800';
+    var dot    = a.level==='red'?'🔴':a.level==='amber'?'🟡':'🟢';
+
+    var card = document.createElement('div');
+    card.style.cssText = 'background:'+bg+';border:1px solid '+border+';border-radius:10px;padding:12px 14px;margin-bottom:10px;';
+
+    // Main row — dot + text
+    var mainRow = document.createElement('div');
+    mainRow.style.cssText = 'display:flex;align-items:center;gap:10px;margin-bottom:'+(a.actions&&a.actions.length?'10px':'0')+';';
+
+    var dotSpan = document.createElement('span');
+    dotSpan.style.cssText = 'font-size:14px;flex-shrink:0;';
+    dotSpan.textContent = dot;
+
+    var textSpan = document.createElement('span');
+    textSpan.style.cssText = 'font-size:12px;color:'+color+';flex:1;font-family:DM Mono,monospace;letter-spacing:0.3px;line-height:1.4;';
+    textSpan.textContent = a.text;
+
+    mainRow.appendChild(dotSpan);
+    mainRow.appendChild(textSpan);
+    card.appendChild(mainRow);
+
+    // Action buttons row
+    if(a.actions && a.actions.length){
+      var actRow = document.createElement('div');
+      actRow.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;padding-left:24px;';
+
+      a.actions.forEach(function(action){
+        var isDelete = action.label.toLowerCase().indexOf('delete') > -1;
+        var btn = document.createElement('button');
+        btn.style.cssText = 'background:none;border:1px solid '+(isDelete?'#5a1a1a':'#2a3a1a')+';border-radius:6px;'
+          +'padding:5px 12px;color:'+(isDelete?'#f23060':color)+';font-family:DM Mono,monospace;'
+          +'font-size:11px;letter-spacing:1px;cursor:pointer;transition:all .15s;';
+        btn.onmouseover = function(){
+          this.style.background = isDelete?'#2a0808':'#0d2000';
+        };
+        btn.onmouseout = function(){
+          this.style.background = 'none';
+        };
+        btn.textContent = action.label;
+        btn.addEventListener('click', action.fn);
+        actRow.appendChild(btn);
+      });
+
+      card.appendChild(actRow);
+    }
+
+    container.appendChild(card);
+  });
+}
+
+function _renderOdinTabSnapshot(mk){
+  var container = document.getElementById('odinTabSnapshot');
+  if(!container) return;
+  container.innerHTML = '';
+
+  var snap = null;
+  try{ snap = (typeof getLendingSnapshot==='function') ? getLendingSnapshot() : null; }catch(e){}
+
+  var tiles = [];
+
+  // Bank Balance — real money in your accounts now (FNB + Tyme).
+  // Pulled from yb_recon_balances_v1 which the user maintains via the
+  // inputs at the bottom of Cash Flow tab. This is the most actionable
+  // number on the dashboard so it goes first.
+  try{
+    var bb = (typeof loadReconBalances === 'function') ? loadReconBalances() : {};
+    var bbTotal = (Number(bb.fnb)||0) + (Number(bb.tyme)||0);
+    tiles.push({
+      label: 'Bank Balance',
+      value: bbTotal > 0 ? fmtR(bbTotal) : '— set in Cash Flow',
+      color: bbTotal > 0 ? '#9be0e0' : '#5a8080',
+      bg:'#0a1a1a', border:'#1a4040', tab:'cashflow'
+    });
+  }catch(e){}
+
+  // Cash flow net
+  if(snap){
+    tiles.push({
+      label:'Net Cash Flow',
+      value:(snap.net>=0?'+':'')+fmtR(snap.net),
+      color: snap.net>=0?'#c8f230':'#f23060',
+      bg: snap.net>=0?'#0d1a00':'#1a0505',
+      border: snap.net>=0?'#1a3a00':'#5a1a1a',
+      tab:'cashflow'
+    });
+  }
+
+  // Total owed to you
+  try{
+    var totalOwed = 0;
+    var pax = loadPassengers()||[];
+    pax.forEach(function(p){
+      var ents = (borrowData&&borrowData[p.name])||[];
+      var ct = calcPersonTotals(ents, true);
+      totalOwed += Math.max(0, ct.borrowed - ct.repaid);
+    });
+    var extD = loadExternalBorrows();
+    Object.values(extD).forEach(function(p){
+      var ct = calcPersonTotals(p.entries, false);
+      totalOwed += Math.max(0, ct.borrowed - ct.repaid);
+    });
+    tiles.push({
+      label:'Owed to You',
+      value: fmtR(totalOwed),
+      color: totalOwed>0?'#a78bfa':'#555',
+      bg:'#0d0a1a', border:'#2a1a4a', tab:'money'
+    });
+  }catch(e){}
+
+  // Savings total
+  try{
+    var totalSaved = (funds||[]).filter(function(f){ return !f.isExpense; }).reduce(function(s,f){ return s+fundTotal(f); },0);
+    tiles.push({
+      label:'Total Saved',
+      value: fmtR(totalSaved),
+      color:'#c8f230', bg:'#0d1a00', border:'#1a3a00', tab:'savings'
+    });
+  }catch(e){}
+
+  tiles.forEach(function(t){
+    var tile = document.createElement('div');
+    tile.style.cssText = 'background:'+t.bg+';border:1px solid '+t.border+';border-radius:10px;padding:14px 12px;cursor:pointer;transition:opacity .15s;';
+    tile.onmouseover = function(){ this.style.opacity='0.8'; };
+    tile.onmouseout  = function(){ this.style.opacity='1'; };
+    tile.addEventListener('click', (function(tab){ return function(){ goToTab(tab); }; })(t.tab));
+    tile.innerHTML = '<div style="font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;">'+t.label+'</div>'
+      +'<div style="font-family:Syne,sans-serif;font-weight:800;font-size:18px;color:'+t.color+';">'+t.value+'</div>';
+    container.appendChild(tile);
+  });
+}
+
+function _renderOdinTabActivity(mk){
+  var container = document.getElementById('odinTabActivity');
+  if(!container) return;
+  container.innerHTML = '';
+
+  var activity = [];
+
+  // Recent CF entries
+  try{
+    var cfData = loadCFData();
+    var monthData = cfData[mk]||{};
+    var inc = (monthData.income||[]).slice(-3).reverse();
+    var exp = (monthData.expenses||[]).slice(-3).reverse();
+    // Fallback label helper — if the entry's label is empty after stripping
+    // emojis (or was never set), derive something readable from category /
+    // note / sourceType so the user sees what the row is actually for.
+    var deriveLabel = function(e, defaultText){
+      var stripped = stripEmojiCF(e.label||'');
+      if(stripped) return stripped;
+      if(e.note)         return stripEmojiCF(e.note);
+      if(e.category)     return e.category;
+      if(e.sourceType)   return String(e.sourceType).replace(/_/g,' ');
+      return defaultText;
+    };
+    inc.forEach(function(e){
+      activity.push({ date:e.date||'', text:deriveLabel(e,'Income'), amount:'+'+fmtR(e.amount), color:'#c8f230', tab:'cashflow' });
+    });
+    exp.forEach(function(e){
+      activity.push({ date:e.date||'', text:deriveLabel(e,'Expense'), amount:'-'+fmtR(e.amount), color:'#f23060', tab:'cashflow' });
+    });
+  }catch(e){}
+
+  // Sort by date desc
+  activity.sort(function(a,b){ return b.date.localeCompare(a.date); });
+  activity = activity.slice(0,8);
+
+  if(!activity.length){
+    var none = document.createElement('div');
+    none.style.cssText = 'font-size:11px;color:var(--muted2);padding:8px 0;';
+    none.textContent = 'No activity this month yet.';
+    container.appendChild(none);
+    return;
+  }
+
+  activity.forEach(function(a){
+    var row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer;';
+    row.addEventListener('click', (function(tab){ return function(){ goToTab(tab); }; })(a.tab));
+    row.innerHTML = '<div><div style="font-size:12px;color:var(--text);font-family:DM Mono,monospace;">'+escHtml(a.text)+'</div>'
+      +'<div style="font-size:11px;color:var(--muted2);margin-top:2px;">'+a.date+'</div></div>'
+      +'<span style="font-size:13px;font-weight:700;color:'+a.color+';">'+a.amount+'</span>';
+    container.appendChild(row);
+  });
+}
+
+// ══ ODIN LAUNCH ALERTS ══
+function buildOdinLaunchAlerts(){
+  var alerts = [];
+  var now = new Date(); now.setHours(0,0,0,0);
+  var mk = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+
+  // ── Car service ──
+  try{
+    loadCarsData().forEach(function(car){
+      var daysLeft = null;
+      var svcResult = calcNextService(car);
+      daysLeft = svcResult.daysUntilNext;
+      if(daysLeft === null) return;
+      var level = daysLeft < 0 ? 'red' : daysLeft <= 30 ? 'red' : daysLeft <= 90 ? 'amber' : null;
+      if(!level) return;
+      var text = daysLeft < 0
+        ? car.name+' service OVERDUE by '+Math.abs(daysLeft)+' days'
+        : car.name+' service due in '+daysLeft+' days';
+      alerts.push({ level:level, text:text, tab:'cars',
+        actions:[{ label:'Go to Cars', fn: function(){ goToTab('cars'); } }]
+      });
+    });
+  }catch(e){}
+
+  // ── Cash flow ──
+  try{
+    var snap = (typeof getLendingSnapshot==='function') ? getLendingSnapshot() : null;
+    var _heldTxt = (snap && (snap.heldAdj > 0 || snap.heldSpend > 0)) ? ' (money held for others isn\'t counted)' : '';   // v152l   // v149x, wording v150i
+    if(snap && snap.net < -5000){
+      alerts.push({ level:'red', text:'Spent '+fmtR(Math.abs(snap.net))+' more than earned this month'+_heldTxt, tab:'cashflow',
+        actions:[{ label:'View', fn: function(){ goToTab('cashflow'); } }]
+      });
+    } else if(snap && snap.net < 0){
+      alerts.push({ level:'amber', text:'Spent '+fmtR(Math.abs(snap.net))+' more than earned this month'+_heldTxt, tab:'cashflow',
+        actions:[{ label:'View', fn: function(){ goToTab('cashflow'); } }]
+      });
+    } else if(snap && snap.net > 0){
+      alerts.push({ level:'green', text:'Cash flow positive — '+fmtR(snap.net)+' surplus this month'+_heldTxt, tab:'cashflow',
+        actions:[{ label:'View', fn: function(){ goToTab('cashflow'); } }]
+      });
+    }
+  }catch(e){}
+
+  // ── Carpool borrows ──
+  try{
+    var passengers = loadPassengers()||[];
+    passengers.forEach(function(p){
+      var entries = (borrowData&&borrowData[p.name])||[];
+      // Rewritten 2026-08-10 — delegates to calcPersonTotals (money.js),
+      // fixed the same day. The inline b/r pool here had the identical
+      // double-credit flaw: a loan flagged paid:true AND covered by its
+      // own separate repay entry got credited twice, and the leftover
+      // phantom surplus could silently swallow a completely different,
+      // later, genuinely unpaid loan for the same person.
+      var ct = calcPersonTotals(entries, true);
+      var owed = Math.max(0, ct.borrowed - ct.repaid);
+      if(owed>0){
+        // Find the latest unpaid borrow entry for delete
+        var unpaid = entries.filter(function(e){ return e.type!=='repay'; });
+        var latest = unpaid.length ? unpaid[unpaid.length-1] : null;
+        var pName = p.name;
+        var latestId = latest ? latest.id : null;
+        var pNameCopy = pName;
+        alerts.push({ level:'amber', text: p.name+' owes you '+fmtR(owed), tab:'carpool',
+          actions:[
+            { label:'↩ Repayment', fn: (function(n){ return function(){ odinOpenRepayment(n,false,null); }; })(pNameCopy) },
+            { label:'+ Borrow', fn: (function(n){ return function(){ odinOpenBorrow(n,false,null); }; })(pNameCopy) },
+            { label:'View', fn: function(){ goToTab('carpool'); } }
+          ]
+        });
+      }
+    });
+  }catch(e){}
+
+  // ── External borrows ──
+  try{
+    var extD = loadExternalBorrows();
+    Object.keys(extD).forEach(function(key){
+      var p = extD[key];
+      // Rewritten 2026-08-10 — same fix as the carpool block above.
+      var ct = calcPersonTotals(p.entries, false);
+      var owed = Math.max(0, ct.borrowed - ct.repaid);
+      // v149j — direction is iOweThem now, not isHistorical (see carpool.js
+      // renderNetWorth for the full reasoning). A historical RECEIVABLE
+      // must still raise this alert; only an actual iOweThem debt is skipped.
+      var iOweThemDebt = p.iOweThem === true;
+      if(owed>0 && !iOweThemDebt){
+        var unpaid = (p.entries||[]).filter(function(e){ return e.type!=='repay'; });
+        var latest = unpaid.length ? unpaid[unpaid.length-1] : null;
+        var pKey = key;
+        var latestId = latest ? latest.id : null;
+        var pKeyCopy = pKey;
+        var pNameExtCopy = p.name;
+        alerts.push({ level:'amber', text: p.name+' owes you '+fmtR(owed), tab:'money',
+          actions:[
+            { label:'↩ Repayment', fn: (function(k,n){ return function(){ odinOpenRepayment(n,true,k); }; })(pKeyCopy,pNameExtCopy) },
+            { label:'+ Borrow', fn: (function(k,n){ return function(){ odinOpenBorrow(n,true,k); }; })(pKeyCopy,pNameExtCopy) },
+            { label:'View', fn: function(){ goToTab('money'); } }
+          ]
+        });
+      }
+    });
+  }catch(e){}
+
+  // ── Instalments due ──
+  try{
+    var plans = (typeof loadInst==='function') ? loadInst() : [];
+    var nowMonthKey = localDateStr(now).slice(0,7); // 'YYYY-MM'
+    plans.forEach(function(plan){
+      var planId = plan.id;
+
+      // ─── Auto-debit / month-to-month plans (e.g. MTN) — v114 5-day reminder
+      if(plan.planType === 'autoDebit' || plan.monthToMonth){
+        if(!plan.debitDay) return;
+        var paidThisMonth = (plan.paid||[]).some(function(p){
+          return p.date && p.date.slice(0,7) === nowMonthKey;
+        });
+        if(paidThisMonth) return;
+        // Compute this month's debit date (clamp to last day of month)
+        var y = now.getFullYear(), m = now.getMonth();
+        var lastDay = new Date(y, m+1, 0).getDate();
+        var safeDay = Math.min(plan.debitDay, lastDay);
+        var debitDate = new Date(y, m, safeDay);
+        var daysLeft = Math.round((debitDate - now) / 86400000);
+        if(daysLeft >= 0 && daysLeft <= 5){
+          var pocketName = null;
+          if(plan.fundingPocketId && typeof loadFunds === 'function'){
+            try{
+              var pf = (loadFunds()||[]).find(function(f){ return f && f.id === plan.fundingPocketId; });
+              if(pf) pocketName = pf.name;
+            }catch(e){}
+          }
+          var pocketHint = pocketName ? ' — fund '+pocketName : '';
+          var whenStr = daysLeft === 0 ? 'today' : (daysLeft === 1 ? 'tomorrow' : 'in '+daysLeft+' days');
+          var lvl = daysLeft <= 1 ? 'red' : 'amber';
+          alerts.push({
+            level: lvl,
+            text: plan.desc+' ('+fmtR(plan.amt)+') debits '+whenStr+pocketHint,
+            tab: 'instalments',
+            actions: [
+              { label:'Mark Paid', fn: function(){
+                if(typeof openInstM2MPay === 'function'){ openInstM2MPay(planId); }
+                else { goToTab('instalments'); }
+              }},
+              { label:'View', fn: function(){ goToTab('instalments'); } }
+            ]
+          });
+        }
+        return; // skip the fixed-schedule loop for this plan
+      }
+
+      // ─── Fixed-schedule plans (existing behaviour, untouched)
+      var paidIdxs = (plan.paid||[]).map(function(p){ return p.index; });
+      (plan.dates||[]).forEach(function(ds,i){
+        if(paidIdxs.indexOf(i)>-1) return;
+        var dueDate = new Date(ds+'T00:00:00');
+        var daysLeft = Math.round((dueDate-now)/86400000);
+        if(daysLeft>=0 && daysLeft<=14){
+          alerts.push({ level:'red', text: plan.desc+' — '+fmtR(plan.amt)+' due in '+daysLeft+' days', tab:'instalments',
+            actions:[
+              { label:'View', fn: function(){ goToTab('instalments'); } },
+              { label:'Delete plan', fn: function(){
+                if(confirm('Delete instalment plan "'+plan.desc+'"? This cannot be undone.')){
+                  deleteInstPlan(planId);
+                  renderOdinTab();
+                }
+              }}
+            ]
+          });
+        }
+      });
+    });
+  }catch(e){}
+
+  // ── Savings funds low ──
+  try{
+    (funds||[]).filter(function(f){ return !f._deleted&&!f.archived&&!f.isExpense&&f.goal>0; }).forEach(function(f){
+      var saved = fundTotal(f);
+      var pct = saved/f.goal;
+      if(pct >= 1){
+        alerts.push({ level:'green', text:(f.emoji||'💰')+' '+f.name+' — Goal reached!', tab:'savings',
+          actions:[{ label:'View', fn: function(){ goToTab('savings'); } }]
+        });
+      } else if(pct < 0.2){
+        var fId = f.id;
+        alerts.push({ level:'amber', text:(f.emoji||'💰')+' '+f.name+' — only '+Math.round(pct*100)+'% saved', tab:'savings',
+          actions:[
+            { label:'Deposit', fn: function(){ goToTab('savings'); } },
+            { label:'Delete fund', fn: function(){
+              // v152z: held pocket with history - deleteFund shows its own (archive) confirm
+              var held = (f.heldFor||'').trim() && (f.deposits||[]).length;
+              if(held || confirm('Delete fund "'+f.name+'"? All deposits will be lost.')){
+                deleteFund(fId);
+                renderOdinTab();
+              }
+            }}
+          ]
+        });
+      }
+    });
+  }catch(e){}
+
+  // ── School onboarding (first-run) ──
+  // Fires only when the school tab is completely empty — no events, no
+  // results. Once the user adds anything, this alert disappears. Green-level
+  // (informational) so it doesn't compete with urgent stuff.
+  try{
+    if(typeof isSchoolEmpty === 'function' && isSchoolEmpty()){
+      alerts.push({ level:'green',
+        text:'📚 Set up your school tab — add subjects and deadlines so I can remind you',
+        tab:'school',
+        actions:[
+          { label:'Show me how', fn: function(){
+              if(typeof odinChatAsk === 'function'){
+                odinChatAsk('How do I set up my school tab?');
+              } else if(typeof openOdinChat === 'function'){
+                openOdinChat('How do I set up my school tab?');
+              } else {
+                goToTab('school');
+              }
+            }
+          },
+          { label:'Go to School', fn: function(){ goToTab('school'); } }
+        ]
+      });
+    }
+  }catch(e){}
+
+  // ── Storage usage (warn at 80%, urgent at 95%) ──
+  // localStorage has a fixed quota (5–10MB depending on browser). Once full,
+  // saves silently fail unless the new lsSet error path catches them. This
+  // proactive warning gives the user a chance to back up + clean up before
+  // anything actually breaks.
+  try {
+    if(typeof lsUsage === 'function'){
+      var u = lsUsage();
+      if(u && u.percent >= 95){
+        alerts.push({ level:'red',
+          text:'⚠️ Storage almost full ('+u.percent+'%) — back up now and delete old data',
+          tab:'settings',
+          actions:[
+            { label:'Backup now', fn: function(){ if(typeof backupData==='function') backupData(); } }
+          ]
+        });
+      } else if(u && u.percent >= 80){
+        alerts.push({ level:'amber',
+          text:'📦 Storage at '+u.percent+'% — consider downloading a backup',
+          tab:'settings',
+          actions:[
+            { label:'Backup', fn: function(){ if(typeof backupData==='function') backupData(); } }
+          ]
+        });
+      }
+    }
+  } catch(e){}
+
+  // ── Backup reminder (v152m): no backup file downloaded from this device in 7+ days ──
+  // The Sunday email also carries a backup, so this is amber, not red.
+  try {
+    var _lb = parseInt(lsGet('yb_last_backup_v1') || '0', 10);
+    var _days = _lb ? Math.floor((Date.now() - _lb) / 86400000) : null;
+    if(_days === null || _days >= 7){
+      alerts.push({ level:'amber',
+        text: _days === null ? '💾 No backup downloaded from this phone yet — tap Backup (Sunday email also has one)'
+                             : '💾 Last backup downloaded '+_days+' days ago — tap Backup (Sunday email also has one)',
+        tab:'settings',
+        actions:[ { label:'Backup', fn: function(){ if(typeof backupData==='function') backupData(); } } ]
+      });
+    }
+  } catch(e){}
+
+  // ── Data integrity: negative balance on a savings pocket ──
+  // Expense-tracker pockets are allowed to go "over budget" (negative) by
+  // design — that's already surfaced on the Savings card itself. A regular
+  // savings/goal pocket going negative shouldn't happen given the existing
+  // hard-blocks on withdrawals, so this is a safety-net check only.
+  try{
+    if(typeof loadFunds === 'function') loadFunds();
+    (funds||[]).filter(function(f){ return !f._deleted && !f.isExpense; }).forEach(function(f){
+      var bal = (typeof fundTotal === 'function') ? fundTotal(f) : 0;
+      if(bal < 0){
+        alerts.push({ level:'red',
+          text: f.emoji+' '+f.name+' is negative ('+fmtR(bal)+') — shouldn\'t be possible, worth checking',
+          tab:'savings',
+          actions:[{ label:'Go to Savings', fn: function(){ goToTab('savings'); } }]
+        });
+      }
+    });
+  } catch(e){}
+
+  return alerts;
+}
+
+function closeModal(id){document.getElementById(id).classList.remove('active');}
+document.querySelectorAll('.overlay').forEach(o=>{o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('active');});});
+
+// ══ SAVINGS ══
