@@ -1,6 +1,6 @@
 {
- "ver": "v154c",
- "seq": 1,
+ "ver": "v154c2",
+ "seq": 2,
  "minBinary": 18,
  "files": {
   "advisories.js": {
@@ -100,8 +100,8 @@
    "size": 16388
   },
   "native-bridge.js": {
-   "sha": "e8e2b06e7ac4fc1a9585e4c1e4cc86bb80b94a3d989010f680acd4164eac91b6",
-   "size": 16438
+   "sha": "f71293730fe73b5f5ea8a733cf5a11f9a0a85559ffa2d6c49e677be70ec782df",
+   "size": 16921
   },
   "odin-scanner.js": {
    "sha": "d08f7490fc1fdb11e2dc9ad54e3771eb6f28d523ff4adbd48267ff57bd7ce22f",

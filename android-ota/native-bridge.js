@@ -246,7 +246,7 @@
   var Cap = window.Capacitor, P = Cap && Cap.Plugins;
   var O = (P && P.YBOta) || (Cap && Cap.registerPlugin && Cap.registerPlugin('YBOta'));
   if (!O) return;
-  var VER = 'v154c', SEQ = parseInt('1', 10) || 0;
+  var VER = 'v154c2', SEQ = parseInt('2', 10) || 0;
   // Keep an update only once the app really works: its main functions exist and the menu is on screen. If that never
   // happens in 40 s the update is not confirmed, and the next launch goes back to the built-in version (MainActivity).
   var healthTries = 0, healthTimer = setInterval(function(){
@@ -272,6 +272,7 @@
     try {
       var items = document.querySelectorAll('.hbg-item'), src = null;
       for (var i = 0; i < items.length; i++) if (/save backup/i.test(items[i].textContent || '')) { src = items[i]; break; }
+      if (!src) for (var k = 0; k < items.length; k++) if (/openSettings\(/.test(items[k].getAttribute('onclick') || '')) { src = items[k]; break; }
       if (!src || document.getElementById('ybOtaItem')) return;
       var n = src.cloneNode(true);
       n.id = 'ybOtaItem';
@@ -279,7 +280,11 @@
       var ic = n.querySelector('.hbg-icon');
       if (ic) ic.textContent = '⬇️';
       n.innerHTML = n.innerHTML.replace(/Save Backup/i, 'Check for update <small style="opacity:.6">' + VER + '</small>');
-      src.parentNode.insertBefore(n, src.nextSibling);
+      // v2.8: both entries sit in the Settings section, right after the Settings item
+      var anchor = null, all = document.querySelectorAll('.hbg-item');
+      for (var j = 0; j < all.length; j++) if (/openSettings\(/.test(all[j].getAttribute('onclick') || '')) { anchor = all[j]; break; }
+      if (!anchor) anchor = src;
+      anchor.parentNode.insertBefore(n, anchor.nextSibling);
       var r = src.cloneNode(true);
       r.id = 'ybOtaResetItem';
       r.setAttribute('onclick', 'closeDrawer();window.__ybOtaReset();');
