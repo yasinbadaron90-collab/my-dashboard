@@ -259,7 +259,7 @@
   var Cap = window.Capacitor, P = Cap && Cap.Plugins;
   var O = (P && P.YBOta) || (Cap && Cap.registerPlugin && Cap.registerPlugin('YBOta'));
   if (!O) return;
-  var VER = 'v154d', SEQ = parseInt('4', 10) || 0;
+  var VER = 'v154d1', SEQ = parseInt('5', 10) || 0;
   // Keep an update only once the app really works: its main functions exist and the menu is on screen. If that never
   // happens in 40 s the update is not confirmed, and the next launch goes back to the built-in version (MainActivity).
   var healthTries = 0, healthTimer = setInterval(function(){
@@ -271,12 +271,35 @@
   }, 2000);
   window.__ybOtaCheck = function(){
     O.otaCheck().then(function(r){
-      if (!r || !(r.seq > SEQ)) { alert('Up to date (' + VER + ').'); return; }
+      if (!r || !(r.seq > SEQ)) { if (window.__ybOtaMark) window.__ybOtaMark(false); alert('Up to date (' + VER + ').'); return; }
       if (r.minBinary > r.binary) { alert('Update ' + r.ver + ' needs a new app install. Ask Claude for the new APK.'); return; }
       if (!confirm('Update to ' + r.ver + ' (' + Math.round((r.bytes || 0) / 1024) + ' KB)?\nThe app reloads. Your data stays.')) return;
       O.otaApply({ ver: r.ver }).catch(function(e){ alert('Update failed: ' + (e && e.message || e) + '\nNothing was changed.'); });
     }).catch(function(e){ alert('Could not check for updates: ' + (e && e.message || e) + '\nCheck your signal and try again.'); });
   };
+  // Red dot on the menu buttons and on "Check for update" while a newer version is on offer. Looked up quietly at start
+  // and each time the app comes back to the front (at most every 10 minutes); no network = no dot, no message.
+  try { (function(){
+    var st = document.createElement('style');
+    st.textContent = '.yb-upd-dot{position:relative}.yb-upd-dot::after{content:"";position:absolute;top:4px;right:4px;width:10px;height:10px;border-radius:50%;background:#ff3b30;box-shadow:0 0 0 2px #0a0a0a;pointer-events:none}' +
+      '#ybOtaItem.yb-upd-dot::after{top:50%;right:18px;transform:translateY(-50%)}';
+    (document.head || document.documentElement).appendChild(st);
+    var lastLook = 0;
+    function mark(on){
+      ['hbgBtn', 'navMore', 'ybOtaItem'].forEach(function(id){
+        var el = document.getElementById(id);
+        if (el) el.classList[on ? 'add' : 'remove']('yb-upd-dot');
+      });
+    }
+    function look(){
+      if (Date.now() - lastLook < 600000) return;
+      lastLook = Date.now();
+      O.otaCheck().then(function(r){ mark(!!(r && r.seq > SEQ && r.minBinary <= r.binary)); }, function(){});
+    }
+    window.__ybOtaMark = mark;
+    setTimeout(look, 6000);
+    document.addEventListener('visibilitychange', function(){ if (!document.hidden) setTimeout(look, 1500); });
+  })(); } catch (e) {}
   window.__ybOtaReset = function(){
     if (!confirm('Go back to the version built into the app?')) return;
     O.otaReset().catch(function(e){ alert('Could not reset: ' + (e && e.message || e)); });
