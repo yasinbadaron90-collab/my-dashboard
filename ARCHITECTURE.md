@@ -82,6 +82,12 @@ v152n declutter: pocket cards in `savings.js` start collapsed to a one-line summ
 ## Plan tab (v152i)
 `renderPlan` (home.js) shows this cycle only: pinned total to add, rows sorted by biggest to add, one bar each, done / no-goal rows folded, tap a row for balance and goal. Wife card and 'where new money goes' are collapsed behind a tap. Note: `index.html` forces `div[onclick]` to inline-flex, so clickable row divs need `display:block` inline.
 
+## Starting a new chat (Yasin's standing instructions, 6 Dec 2026)
+- Load the skills the job needs yourself, first, without being asked: `yb-dashboard-rules` (any change or review here), `yb-backup-patcher` (any backup JSON job), `dev-skills-setup` (before any code review, test or patch), `design-skills-setup` (UI), `yb-social-voice` (any post or caption), `remocn-setup` / `remotion-setup` / `yb-episode-voice` (video and episode voiceovers). The project's `claude/handoff-notes.md` has the longer history.
+- Do every step yourself: attach the repo with push access, clone, commit, push, verify (section below). Only stop for what only Yasin can do (typing a password, bank detail or key). Never hand him steps.
+- Write everything you do into this file in the same commit.
+- Android wrapper: v2.6, versionCode 17 (see the Android paragraph below).
+
 ## Publishing from a Claude session (6 Dec 2026)
 
 A new chat has no GitHub access and a fresh workspace. When Yasin asks to publish or "push", do all of it yourself (he does not want homework):
