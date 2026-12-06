@@ -80,6 +80,25 @@ v152n declutter: pocket cards in `savings.js` start collapsed to a one-line summ
 ## Plan tab (v152i)
 `renderPlan` (home.js) shows this cycle only: pinned total to add, rows sorted by biggest to add, one bar each, done / no-goal rows folded, tap a row for balance and goal. Wife card and 'where new money goes' are collapsed behind a tap. Note: `index.html` forces `div[onclick]` to inline-flex, so clickable row divs need `display:block` inline.
 
+## Publishing from a Claude session (6 Dec 2026)
+
+A new chat has no GitHub access and a fresh workspace. When Yasin asks to publish or "push", do all of it yourself (he does not want homework):
+
+1. **Attach the repo with push access.** Call `add_repo` (owner `yasinbadaron90-collab`, repo `my-dashboard`, `access: push`). If it is refused, show Yasin the exact error and stop; do not work around it, and retry only once he tells you to. (On 6 Dec the first call was denied; the retry worked after Yasin told Claude to do it itself.)
+2. **Clone once.** In the folder you clone from run `find . -maxdepth 1 -name '*:*'` (it must print nothing), then one `git clone --depth 1 https://github.com/yasinbadaron90-collab/my-dashboard /home/claude/my-dashboard` with a 10 minute timeout, then `register_repo_root`.
+3. **Pre-commit gate (all of it, before the commit):** `node --check` on every js file; every script in the Tests section below (the `.mjs` ones, with `TZ=Africa/Johannesburg node tests/money-math.mjs`, as in the v152 handoff notes, because the dates are South African); `python3 tests/phone-smoke.py <backup.json>`, which needs a real `YBDashboard_Backup_*.json` that Yasin attaches (a fresh chat has none: ask for it, or say the phone test was NOT RUN); `CACHE_VERSION` bumped in `sw.js`; this file updated; the separate-sub-agent full audit passed (Working rule below). Docs-only commits skip the `CACHE_VERSION` bump and the phone test, but still get the sub-agent check. The `yb-dashboard-rules` skill has the same list.
+4. **Commit straight to `main`, then `git push origin HEAD:main`.** GitHub Pages deploys from `main`. YB Maps shares the github.io origin: never unregister a service worker outside this app's scope or delete caches not starting `my-dashboard-` (see v152y).
+5. **Post-push verify (separate from the audit):** fetch the live `sw.js` and check the new `CACHE_VERSION`, and fetch the live copy of one file you changed (a changed `app.css` or `.js` is not proven by `sw.js` alone). Pages can lag a few minutes: retry before calling it a failure. Say what was not checked. Never say "published" before this.
+6. **Phone (web app):** tell Yasin to close the app fully and reopen it (the service worker picks up the new `CACHE_VERSION`), and give 1 to 3 specific things to try.
+
+**Android wrapper (`YB-Dashboard-Android-source-vX.zip`: `ybd-android/` plus `debug.keystore` beside it).** Publishing to Pages does NOT update the Android app. No web-update code was found in `ybd-android` (MainActivity, `shim/native-bridge.js`, `capacitor.config.json`, `build-www.sh`; a search for OTA/update code outside `www/` found nothing) and the shim switches service workers off, so a change reaches that app only through a new APK. Steps (the build commands follow the YB Maps wrapper and have not been run for this one yet, so confirm):
+1. `sh scripts/build-www.sh /home/claude/my-dashboard` (copies the repo into `www/` and deletes `sw.js` from the copy; if it stops at the `cp` line, a file type it expects is missing from the repo).
+2. `npx cap sync android`.
+3. Raise `versionCode` by 1 in `android/app/build.gradle` (17 on 6 Dec 2026; the phone refuses an equal or lower code) and bump `versionName` (2.6).
+4. `cd android && ./gradlew assembleDebug`.
+5. Sign with the `debug.keystore` from the zip (same key as every earlier APK; a different key means Yasin must uninstall first, which wipes local app data; how Gradle is pointed at it has not been checked).
+6. Send the APK to Yasin as a file. The zip is the only copy of this source (no repo, workspaces are wiped): re-send it after every change. Keys and passwords are never committed or pasted.
+
 ## Working rule: every change gets a second check
 ALWAYS, BEFORE EVERY COMMIT (set by Yasin 2026-11-22; v152p/q/r were committed without it, which was a miss): every change to this repo is checked by a separate sub-agent that did not build it, before it is committed and pushed and called done, not only when a mistake is found. Never commit first and review after. The review is a FULL AUDIT from A to B (set by Yasin 2026-11-22), not a spot check: the reviewer audits the whole change end to end, from the first line changed to the live result: every file touched, the money numbers on the real backup, the tests, the phone-size browser test, this file, and the live site after the push. Claude fixes what it finds, then has the reviewer re-audit. Full rule set: `yb-dashboard-rules` skill.
 
