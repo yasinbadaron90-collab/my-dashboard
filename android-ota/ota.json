@@ -1,6 +1,6 @@
 {
- "ver": "v154c3",
- "seq": 3,
+ "ver": "v154d",
+ "seq": 4,
  "minBinary": 18,
  "files": {
   "advisories.js": {
@@ -40,8 +40,8 @@
    "size": 83554
   },
   "core.js": {
-   "sha": "74bb1ce1915aab89ae246de70bb2fdb443017281d5a5480a46947f063d9267e3",
-   "size": 66712
+   "sha": "0d3e78af0b759c942789f46ee20c8e1eb8a84ab280422f9e9e22eab4e107667a",
+   "size": 66724
   },
   "firebase-sync.js": {
    "sha": "603fcb52a4528c350ff1d74ca7d859f7baab204305e703383b7698be5deea221",
@@ -68,8 +68,8 @@
    "size": 4690
   },
   "index.html": {
-   "sha": "86a461b4aee459ade97c277f1643a2162f0004ea5b1004fde128a95686b0cf88",
-   "size": 236012
+   "sha": "6dfbe421545d3123c9546bc33700dc1e1ddeed336eb8352392c39fdad15aba2a",
+   "size": 236043
   },
   "info.js": {
    "sha": "22dd1adadb2d5e7b61769e6d9c065b4dde4b05d934f0ef15016e03eee3774c8c",
@@ -100,8 +100,8 @@
    "size": 16388
   },
   "native-bridge.js": {
-   "sha": "07c8f1500d69d6c9051ee8e4d821705689218ac4c1376c589e272457e024d7ce",
-   "size": 17500
+   "sha": "43b8ed61a2048a64db135a42d523e7073614e97fe6750ee81cfa34de2679215e",
+   "size": 17499
   },
   "odin-scanner.js": {
    "sha": "d08f7490fc1fdb11e2dc9ad54e3771eb6f28d523ff4adbd48267ff57bd7ce22f",

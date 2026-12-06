@@ -1094,7 +1094,7 @@ function loadFuelReport() {
       var total_trips = s.trips + s.absent;
       var attendance  = total_trips > 0 ? Math.round((s.trips/total_trips)*100) : 0;
       var card = document.createElement('div');
-      card.style.cssText = 'background:var(--surface);border:1px solid var(--border);padding:14px;border-radius:10px;';
+      card.style.cssText = 'background:var(--surface);border:1px solid var(--border);padding:14px;border-radius:10px;min-width:0;';
       card.innerHTML =
         '<div style="font-family:\'Syne\',sans-serif;font-weight:700;font-size:14px;color:var(--text);margin-bottom:8px;">'+p+'</div>'
         +'<div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:3px;">Saved you</div>'
