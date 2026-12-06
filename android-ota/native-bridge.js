@@ -100,18 +100,31 @@
       API.__ybPatched = true;
     }
   }, 400);
+  // v2.8: a backup is first written to the phone's Downloads folder (the share sheet has no Downloads/Files entry
+  // for .json), then the share sheet opens for WhatsApp, Drive, Quick Share and the rest. Everything else: share sheet only.
+  function saveOrShare(href, dl){
+    return fetch(href).then(function(r){ return r.blob(); }).then(function(b){
+      if (!/^YBDashboard_Backup_/.test(dl) || !SV) return shareBlob(b, dl);
+      return b64FromBlob(b).then(function(d){
+        if (!d) { alert('The backup came out empty (0 bytes). Nothing was saved.'); return; }
+        return saveToPhone(d, dl.replace(/[\\\/:*?"<>|]+/g, '_'), 'application/json').then(function(ok){
+          if (ok) { try { lsSet('yb_last_backup_v1', String(Date.now())); } catch (e) {} }
+          return shareBlob(b, dl);
+        });
+      });
+    }).catch(function(e){ alert('Could not save file: ' + (e && e.message || e)); });
+  }
   document.addEventListener('click', function(ev){
     var a = ev.target && ev.target.closest && ev.target.closest('a[download]');
     if (!a || !/^(blob:|data:)/.test(a.href)) return;
     ev.preventDefault(); ev.stopPropagation();
-    fetch(a.href).then(function(r){ return r.blob(); }).then(function(b){ return shareBlob(b, a.getAttribute('download')); }).catch(function(e){ alert('Could not save file: ' + (e && e.message || e)); });
+    saveOrShare(a.href, a.getAttribute('download') || '');
   }, true);
   // anchors that are created and clicked in code (a.click()) never reach the document: catch them too
   var origClick = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = function(){
     if (this.hasAttribute('download') && /^(blob:|data:)/.test(this.href)) {
-      var name = this.getAttribute('download'), href = this.href;
-      fetch(href).then(function(r){ return r.blob(); }).then(function(b){ return shareBlob(b, name); }).catch(function(e){ alert('Could not save file: ' + (e && e.message || e)); });
+      saveOrShare(this.href, this.getAttribute('download'));
       return;
     }
     return origClick.apply(this, arguments);
@@ -246,7 +259,7 @@
   var Cap = window.Capacitor, P = Cap && Cap.Plugins;
   var O = (P && P.YBOta) || (Cap && Cap.registerPlugin && Cap.registerPlugin('YBOta'));
   if (!O) return;
-  var VER = 'v154c2', SEQ = parseInt('2', 10) || 0;
+  var VER = 'v154c3', SEQ = parseInt('3', 10) || 0;
   // Keep an update only once the app really works: its main functions exist and the menu is on screen. If that never
   // happens in 40 s the update is not confirmed, and the next launch goes back to the built-in version (MainActivity).
   var healthTries = 0, healthTimer = setInterval(function(){
