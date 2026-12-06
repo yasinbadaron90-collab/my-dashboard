@@ -149,7 +149,7 @@ function showStorageError(reason){
 
   var toast = document.createElement('div');
   toast.id = 'storageErrorToast';
-  toast.style.cssText = 'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:99999;background:#1a0a0a;border:1px solid #5a1010;border-radius:10px;padding:14px 16px;max-width:340px;width:calc(100% - 40px);box-shadow:0 4px 20px rgba(0,0,0,0.6);font-family:DM Mono,monospace;color:#efefef;';
+  toast.style.cssText = 'position:fixed;left:50%;bottom:calc(var(--bnav-h,0px) + 20px);transform:translateX(-50%);z-index:99999;background:#1a0a0a;border:1px solid #5a1010;border-radius:10px;padding:14px 16px;max-width:340px;width:calc(100% - 40px);box-shadow:0 4px 20px rgba(0,0,0,0.6);font-family:DM Mono,monospace;color:#efefef;';
   toast.innerHTML =
     '<div style="font-size:13px;font-weight:700;color:#f23060;margin-bottom:6px;">'+msg+'</div>'
     + '<div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:12px;letter-spacing:0.5px;">'+hint+'</div>'
@@ -237,7 +237,7 @@ function softDeleteToast(opts){
   // on common controls. Higher z-index than other toasts so it wins.
   var toast = document.createElement('div');
   toast.id = 'softDeleteToast';
-  toast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);'
+  toast.style.cssText = 'position:fixed;bottom:calc(var(--bnav-h,0px) + 24px);left:50%;transform:translateX(-50%);'
     + 'background:#1a0d0d;border:1px solid #5a2a2a;border-radius:10px;padding:12px 16px;'
     + 'display:flex;align-items:center;gap:14px;z-index:10000;'
     + 'box-shadow:0 6px 24px rgba(0,0,0,.6);max-width:90vw;'
@@ -558,6 +558,72 @@ function closeDrawer(){
   document.getElementById('hbgOverlay').classList.remove('open');
 }
 
+// ── v154e: MORE PAGE ──
+// The bottom bar has Home, Pockets, Carpool, More. More shows the other
+// screens as tiles, then every tool from the drawer as rows. Rows click the
+// real drawer item, so their handlers (and items added later, like the
+// Android update ones) keep working with no copy of their code.
+var MORE_TILES = [
+  ['plan','🎯','Plan','Budget this cycle'],
+  ['cashflow','💵','Cash flow','In and out by month'],
+  ['cars','🔧','Cars','Services and fuel'],
+  ['instalments','💳','Instalments','What is still owed'],
+  ['routine','🔁','Routine','Recurring tasks'],
+  ['school','🎓','School','Dates and results'],
+  ['prayer','🕌','Prayer','Prayer tracker'],
+  ['odinchat','🧠','Odin chat','Ask about your money']
+];
+function _moreEsc(t){ return String(t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function _moreTools(){
+  var out = [];
+  document.querySelectorAll('#hbgDrawer .hbg-item, #hbgDrawer .theme-toggle').forEach(function(el){
+    var oc = el.getAttribute('onclick') || '';
+    if(/goToTab\(|switchTab\(|openAIAssistant\(/.test(oc)) return;
+    if(el.style.display === 'none') return;
+    var ic = el.querySelector('.hbg-icon');
+    var label;
+    if(el.classList.contains('theme-toggle')){
+      var tl = document.getElementById('themeLabel');
+      label = tl ? tl.textContent : 'Theme';
+    } else {
+      label = el.textContent.replace(ic ? ic.textContent : '', '').replace(/\bNEW\b/, '').replace(/\s+/g, ' ').trim();
+    }
+    out.push({ el:el, icon: ic ? ic.textContent.trim() : (el.classList.contains('theme-toggle') ? '🌓' : '•'), label: label });
+  });
+  return out;
+}
+function renderMorePage(){
+  var box = document.getElementById('moreBody');
+  if(!box) return;
+  var tiles = MORE_TILES.map(function(t){
+    return '<button class="more-tile" data-tab="'+t[0]+'"><span class="more-tile-ic">'+t[1]+'</span>'
+      +'<span class="more-tile-name">'+t[2]+'</span><span class="more-tile-sub">'+t[3]+'</span></button>';
+  }).join('');
+  var tools = _moreTools();
+  var rows = tools.map(function(t, i){
+    var ota = t.el.id === 'ybOtaItem' ? ' data-ota="1"' : '';
+    return '<button class="more-row" data-tool="'+i+'"'+ota+'><span class="more-row-ic">'+_moreEsc(t.icon)+'</span>'
+      +'<span class="more-row-name">'+_moreEsc(t.label)+'</span><span class="more-row-chev">›</span></button>';
+  }).join('');
+  box.innerHTML = '<h1 class="more-title">More</h1><div class="more-grid">'+tiles+'</div>'
+    + '<div class="more-sec">Settings and tools</div><div class="more-list">'+rows+'</div>';
+  box.querySelectorAll('.more-tile').forEach(function(b){
+    b.addEventListener('click', function(){
+      var tab = b.getAttribute('data-tab');
+      if(tab === 'odinchat'){ if(typeof openAIAssistant === 'function') openAIAssistant(); return; }
+      goToTab(tab);
+    });
+  });
+  box.querySelectorAll('.more-row').forEach(function(b){
+    b.addEventListener('click', function(){
+      var t = tools[+b.getAttribute('data-tool')];
+      if(!t) return;
+      t.el.click();
+      if(t.el.classList.contains('theme-toggle')) renderMorePage();
+    });
+  });
+}
+
 // ── THEME TOGGLE ──
 function toggleTheme(){
   var isLight = document.documentElement.classList.toggle('light');
@@ -596,7 +662,7 @@ function buildResultsPDF(){
 
   // Toast
   var toast = document.createElement('div');
-  toast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1a1a1a;border:1px solid #3a5a00;border-radius:10px;padding:14px 20px;display:flex;align-items:center;gap:12px;z-index:9999;box-shadow:0 4px 24px rgba(0,0,0,.5);min-width:240px;';
+  toast.style.cssText = 'position:fixed;bottom:calc(var(--bnav-h,0px) + 24px);left:50%;transform:translateX(-50%);background:#1a1a1a;border:1px solid #3a5a00;border-radius:10px;padding:14px 20px;display:flex;align-items:center;gap:12px;z-index:9999;box-shadow:0 4px 24px rgba(0,0,0,.5);min-width:240px;';
   toast.innerHTML =
     '<div style="width:18px;height:18px;border:2px solid #3a5a00;border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0;"></div>'
     +'<div><div style="font-family:\'Syne\',sans-serif;font-weight:700;font-size:13px;color:var(--text);">Generating PDF...</div>'

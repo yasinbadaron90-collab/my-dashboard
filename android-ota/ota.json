@@ -1,6 +1,6 @@
 {
- "ver": "v154d1",
- "seq": 5,
+ "ver": "v154e",
+ "seq": 6,
  "minBinary": 18,
  "files": {
   "advisories.js": {
@@ -8,8 +8,8 @@
    "size": 25984
   },
   "app.css": {
-   "sha": "7648771f161ef389c75a39eab8a79611a95685d1a6bf99424172196ac7476265",
-   "size": 55874
+   "sha": "af0330135c2923a698943f93cf8c1c400fa34cbd8aad2efe6535f748c422f4d2",
+   "size": 59410
   },
   "audit.js": {
    "sha": "e7142bf1f9157fc904c9c7fd78de96417915718fd76ebbb68405ff65543150da",
@@ -32,16 +32,16 @@
    "size": 184148
   },
   "cars.js": {
-   "sha": "36c11a7b14aff35505bcc61e502b975bad784f558647a866018c638516a726b1",
-   "size": 77972
+   "sha": "6384f028e1dc29f822fff8f737ccd8e29a882fbe422339a485a6504308a69a40",
+   "size": 77998
   },
   "cashflow.js": {
-   "sha": "cba7f3049e1cfc136365df3ead3d0fb3adf843d32ebdc6ee9f3be6237da8d194",
-   "size": 83554
+   "sha": "2828b0387560f1c83570a4c5e5ccf2ee7ec5595909bb439f1cef5f0f1ab904bd",
+   "size": 83580
   },
   "core.js": {
-   "sha": "0d3e78af0b759c942789f46ee20c8e1eb8a84ab280422f9e9e22eab4e107667a",
-   "size": 66724
+   "sha": "f04d899251d3cbe19869e92e2b4d34ccbd25e28b0d9d9c56d13ce2c49eb76d6a",
+   "size": 69969
   },
   "firebase-sync.js": {
    "sha": "603fcb52a4528c350ff1d74ca7d859f7baab204305e703383b7698be5deea221",
@@ -68,8 +68,8 @@
    "size": 4690
   },
   "index.html": {
-   "sha": "6dfbe421545d3123c9546bc33700dc1e1ddeed336eb8352392c39fdad15aba2a",
-   "size": 236043
+   "sha": "e3f3a9e09df82d3ea5024380359b17a1de66e283a8b85c03dc62ed918eb04a05",
+   "size": 236460
   },
   "info.js": {
    "sha": "22dd1adadb2d5e7b61769e6d9c065b4dde4b05d934f0ef15016e03eee3774c8c",
@@ -88,8 +88,8 @@
    "size": 1035
   },
   "money.js": {
-   "sha": "19d505de998b1b8a3bd710c8dee875f37597d406a1820a28b1b91bda5ed897ed",
-   "size": 105255
+   "sha": "9cce3ba03bd621bd2b758f4351409415847f5fe5ad7828de8d270016e667eec3",
+   "size": 105482
   },
   "moneyin.js": {
    "sha": "53d3730c0e7ad5e201c1858418f540b3d0e2c6ada0b1cc13f89f76b0d8ad9773",
@@ -100,8 +100,8 @@
    "size": 16388
   },
   "native-bridge.js": {
-   "sha": "394e2b570cf0cd8838f54c610f27a6a6e9c874d0a0574a0a2712c474eca3d01c",
-   "size": 18879
+   "sha": "4eba45402861702052febccac29f5fbdc489e40cd0ec464b86468fff7686d451",
+   "size": 18878
   },
   "odin-scanner.js": {
    "sha": "d08f7490fc1fdb11e2dc9ad54e3771eb6f28d523ff4adbd48267ff57bd7ce22f",

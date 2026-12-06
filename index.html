@@ -47,7 +47,7 @@ function _showUpdateToast(worker){
   if(document.getElementById('swUpdateToast')) return;  // already shown
   var t = document.createElement('div');
   t.id = 'swUpdateToast';
-  t.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0d1a00;border:1px solid var(--accent);border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:12px;z-index:99998;box-shadow:0 4px 24px rgba(0,0,0,.5);font-family:DM Mono,monospace;font-size:11px;color:var(--accent);';
+  t.style.cssText = 'position:fixed;bottom:calc(var(--bnav-h,0px) + 20px);left:50%;transform:translateX(-50%);background:#0d1a00;border:1px solid var(--accent);border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:12px;z-index:99998;box-shadow:0 4px 24px rgba(0,0,0,.5);font-family:DM Mono,monospace;font-size:11px;color:var(--accent);';
   t.innerHTML = '<span>✨ Update ready</span>'
     + '<button onclick="document.getElementById(\'swUpdateToast\').remove();this.disabled=true;navigator.serviceWorker.controller&&navigator.serviceWorker.addEventListener(\'controllerchange\',function(){location.reload();});if(window._pendingSW)window._pendingSW.postMessage({type:\'SKIP_WAITING\'});" '
     + 'style="background:var(--accent);border:none;border-radius:6px;padding:6px 12px;color:#000;font-family:DM Mono,monospace;font-size:11px;letter-spacing:1px;cursor:pointer;font-weight:700;">Reload</button>'
@@ -186,12 +186,13 @@ function _showUpdateToast(worker){
   <button class="hbg-btn" onclick="openDrawer()" title="Menu" id="hbgBtn">
     <span></span><span></span><span></span>
   </button>
-  <button class="nav-tab active" id="navHome" onclick="switchTab('home',this)">🏠 Home<span id="auditDrawerBadge"></span></button>
-  <button class="nav-tab" id="navSavings" onclick="switchTab('savings',this)">💰 Pockets</button>
-  <button class="nav-tab" id="navPlan" onclick="switchTab('plan',this)">🎯 Plan</button>
-  <button class="nav-tab" id="navMore" onclick="openDrawer()">☰ More</button>
-  <!-- v152a: these four moved under More (drawer). Kept hidden so code that looks them up still works. -->
-  <button class="nav-tab" id="navCarpool" style="display:none;" onclick="switchTab('carpool',this)">🚗 Carpool</button>
+  <!-- v154e: bottom tab bar. Home, Pockets, Carpool, More. Plan and the rest live on the More page. -->
+  <button class="nav-tab active" id="navHome" onclick="switchTab('home',this)"><span class="nav-ic">🏠</span>Home<span id="auditDrawerBadge"></span></button>
+  <button class="nav-tab" id="navSavings" onclick="switchTab('savings',this)"><span class="nav-ic">💰</span>Pockets</button>
+  <button class="nav-tab" id="navPlan" style="display:none;" onclick="switchTab('plan',this)">🎯 Plan</button>
+  <button class="nav-tab" id="navCarpool" onclick="switchTab('carpool',this)"><span class="nav-ic">🚗</span>Carpool</button>
+  <button class="nav-tab" id="navMore" onclick="goToTab('more')"><span class="nav-ic">☰</span>More</button>
+  <!-- Kept hidden so code that looks them up still works. -->
   <button class="nav-tab" id="navOdin" style="display:none;" onclick="switchTab('odin',this)">🧠 Odin</button>
   <button class="nav-tab" id="navCashflow" style="display:none;" onclick="switchTab('cashflow',this)">💵 Cash Flow</button>
   <button class="nav-tab" id="navCars" style="display:none;" onclick="switchTab('cars',this)">🔧 Cars</button>
@@ -2339,6 +2340,9 @@ function _showUpdateToast(worker){
 
 
 <!-- ── ROUTINE TAB ── -->
+<!-- v154e: More page. Tiles for the less-used screens plus every drawer tool, filled by renderMorePage() in core.js. -->
+<div class="page" id="page-more" style="padding:20px 16px 90px;"><div id="moreBody"></div></div>
+
 <div class="page" id="page-routine" style="padding:20px 16px 80px;">
   <div style="max-width:720px;margin:0 auto;">
     <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:24px;flex-wrap:wrap;gap:10px;">

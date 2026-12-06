@@ -1682,6 +1682,7 @@ function _renderTabSafely(tab){
   if(tab==='plan')        _safeCall(typeof renderPlan==='function'?renderPlan:null, 'renderPlan');
   if(tab==='instalments') _safeCall(typeof renderInst==='function'?renderInst:null, 'renderInst');
   if(tab==='school')      _safeCall(typeof renderSchool==='function'?renderSchool:null, 'renderSchool');
+  if(tab==='more')        _safeCall(typeof renderMorePage==='function'?renderMorePage:null, 'renderMorePage');
   if(tab==='routine')     _safeCall(typeof renderRoutine==='function'?renderRoutine:null, 'renderRoutine');
   if(tab==='cashflow')    _safeCall(typeof renderCashFlow==='function'?renderCashFlow:null, 'renderCashFlow');
   if(tab==='audit')       _safeCall(typeof renderAudit==='function'?renderAudit:null, 'renderAudit');
@@ -1747,11 +1748,12 @@ function switchTab(tab,btn){
   // and a sub-tab bar under the nav switches between the group's screens.
   var grp = null;
   TAB_GROUPS.forEach(function(g){ if(g.tabs.some(function(t){ return t[0] === tab; })) grp = g; });
-  var top = grp ? grp.top : (['home','savings','plan'].indexOf(tab) >= 0 ? tab : 'more');
+  var top = grp ? grp.top : (['home','savings','carpool'].indexOf(tab) >= 0 ? tab : 'more');
   if(navHome) navHome.classList.toggle('active', top === 'home');
   document.getElementById('navSavings').classList.toggle('active', top === 'savings');
   var navMore = document.getElementById('navMore');
   if(navMore) navMore.classList.toggle('active', top === 'more');
+  document.getElementById('navCarpool').classList.toggle('active', top === 'carpool');
   var gb = document.getElementById('groupBar');
   if(gb){
     gb.style.display = grp ? 'flex' : 'none';
@@ -1920,7 +1922,7 @@ function confirmIOwePayBack(){
 
     // (4) Toast
     var toast = document.createElement('div');
-    toast.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1a0f00;border:1px solid #f2a830;border-radius:10px;padding:12px 20px;z-index:9999;font-family:DM Mono,monospace;font-size:11px;color:#f2a830;letter-spacing:1px;box-shadow:0 4px 24px rgba(0,0,0,.6);';
+    toast.style.cssText='position:fixed;bottom:calc(var(--bnav-h,0px) + 24px);left:50%;transform:translateX(-50%);background:#1a0f00;border:1px solid #f2a830;border-radius:10px;padding:12px 20px;z-index:9999;font-family:DM Mono,monospace;font-size:11px;color:#f2a830;letter-spacing:1px;box-shadow:0 4px 24px rgba(0,0,0,.6);';
     toast.textContent = '✓ R'+amt.toFixed(2)+' refunded to '+personName+' via '+bank;
     document.body.appendChild(toast);
     setTimeout(function(){ toast.remove(); }, 3500);
