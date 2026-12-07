@@ -1034,7 +1034,7 @@ function genPDF(btn){
   const days=d.days||[];
   if(typeof window.jspdf==='undefined'){
     const s=document.createElement('script');
-    s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+    s.src='jspdf.umd.min.js';
     s.onload=function(){buildPDF(passenger,from,to,totalAmt,d.tripData,d.borrowData||[],d.tripTotal||0,d.borrowTotal||0,d.tripPaid||0,d.borrowPaid||0,d.tripOwing||0,d.borrowOwing||0,d.creditApplied||0,d.creditReason||'',d.refunds||[],d.grossOwing,d.totalOwing);};
     document.head.appendChild(s);
   } else {
@@ -3238,7 +3238,7 @@ function exportMonthlyPdf(){
   }
   if(typeof window.jspdf === 'undefined'){
     var s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+    s.src = 'jspdf.umd.min.js';
     s.onload = go;
     s.onerror = function(){ alert('Could not load the PDF library. Check your connection and try again.'); };
     document.head.appendChild(s);

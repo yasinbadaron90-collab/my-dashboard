@@ -17,7 +17,7 @@
 // To force every client to upgrade: bump CACHE_VERSION below.
 // ════════════════════════════════════════════════════════════════════
 
-const CACHE_VERSION = 'v154g';
+const CACHE_VERSION = 'v154h';
 const SHELL_CACHE   = 'my-dashboard-shell-' + CACHE_VERSION;
 // CDN cache has its OWN version, independent of app bumps, so Chart.js and
 // the Firebase SDK aren't re-downloaded on every release. Bump CDN_VERSION
@@ -37,6 +37,8 @@ const SHELL_ASSETS = [
   '/my-dashboard/core.js',
   '/my-dashboard/push.js',
   '/my-dashboard/pdf-light.js',
+  '/my-dashboard/chart.umd.min.js',   // v154h: Chart.js 4.4.1 kept in the app (was cdnjs)
+  '/my-dashboard/jspdf.umd.min.js',   // v154h: jsPDF 2.5.1 kept in the app (was cdnjs)
   '/my-dashboard/calc.js',
   '/my-dashboard/passengers.js',
   '/my-dashboard/money.js',

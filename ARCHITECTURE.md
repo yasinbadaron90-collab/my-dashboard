@@ -44,7 +44,9 @@ For new features: money must enter, leave or move through a pocket (Money In / S
 | routine.js | Recurring tasks + priorities |
 | school.js | School events/tasks |
 | prayer.js | Prayer tracker, times, heatmap |
-| pdf-light.js | Makes dark-themed PDF exports print on a white page (v154a). Wraps jsPDF as the CDN script loads: when a document paints a full dark page it turns white and later text/fill/line colours are converted. Builders are unchanged. |
+| chart.umd.min.js | Chart.js 4.4.1, kept in the app (v154h, was loaded from cdnjs) so charts work offline. Unchanged copy of the npm `chart.js@4.4.1` `dist/chart.umd.js`. |
+| jspdf.umd.min.js | jsPDF 2.5.1, kept in the app (v154h, was loaded from cdnjs) so PDF exports work offline. Unchanged copy of the npm `jspdf@2.5.1` `dist/jspdf.umd.min.js`. Still loaded on demand by each PDF builder (`s.src='jspdf.umd.min.js'`). |
+| pdf-light.js | Makes dark-themed PDF exports print on a white page (v154a). Wraps jsPDF as its script loads: when a document paints a full dark page it turns white and later text/fill/line colours are converted. Builders are unchanged. |
 | push.js | Push notifications: enable, test, renew the phone's push address (v152y). Tests: tests/push.mjs |
 | info.js | ⓘ explainer popups |
 | sw.js | Service worker, `CACHE_VERSION`, `SHELL_ASSETS` |

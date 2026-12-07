@@ -1468,7 +1468,7 @@ function _pocketStmtStripEmoji(s){
 function pocketStmtExportPDF(){
   if(typeof window.jspdf === 'undefined'){
     const s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+    s.src = 'jspdf.umd.min.js';
     s.onload = _pocketStmtBuildPDF;
     document.head.appendChild(s);
   } else {

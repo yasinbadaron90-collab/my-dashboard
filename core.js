@@ -644,7 +644,7 @@ function toggleTheme(){
 function exportResults(){
   if(typeof window.jspdf === 'undefined'){
     var s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+    s.src = 'jspdf.umd.min.js';
     s.onload = function(){ buildResultsPDF(); };
     document.head.appendChild(s);
   } else {
@@ -1213,7 +1213,7 @@ function exportFuelStatement(){
 
   if(typeof window.jspdf === 'undefined'){
     var s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+    s.src = 'jspdf.umd.min.js';
     s.onload = function(){ _buildFuelStatementPDF(fromStr, toStr); done(); };
     s.onerror = function(){ alert('Could not load the PDF library — check your connection and try again.'); done(); };
     document.head.appendChild(s);

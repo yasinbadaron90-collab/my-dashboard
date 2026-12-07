@@ -1,6 +1,6 @@
 {
- "ver": "v154g",
- "seq": 8,
+ "ver": "v154h",
+ "seq": 9,
  "minBinary": 18,
  "files": {
   "advisories.js": {
@@ -28,20 +28,24 @@
    "size": 9620
   },
   "carpool.js": {
-   "sha": "1d11662d9be444ad4fbed66b0c1c704014a11a12b47bee0be9902a6b06918a86",
-   "size": 184148
+   "sha": "02e6c0712f6de474a6e7e6840c937ee849a88d3bb9b2fcd8277ffa6bd64c94b4",
+   "size": 184046
   },
   "cars.js": {
-   "sha": "6384f028e1dc29f822fff8f737ccd8e29a882fbe422339a485a6504308a69a40",
-   "size": 77998
+   "sha": "de071ddf4a7a044d23204f6a47c3095642635e5001505a854a5973d4c7aa6f48",
+   "size": 77947
   },
   "cashflow.js": {
-   "sha": "2828b0387560f1c83570a4c5e5ccf2ee7ec5595909bb439f1cef5f0f1ab904bd",
-   "size": 83580
+   "sha": "f58cd6e22de781ce25b49953420edafb2a94768ea22f6fc145a591b7b3f432aa",
+   "size": 83529
+  },
+  "chart.umd.min.js": {
+   "sha": "74401d738dd3e03ee5dfb3b6841210fe2c4ead8a960c4011ca4ba0b78a9fd8f3",
+   "size": 205125
   },
   "core.js": {
-   "sha": "f04d899251d3cbe19869e92e2b4d34ccbd25e28b0d9d9c56d13ce2c49eb76d6a",
-   "size": 69969
+   "sha": "900f93fb1d062a32b4613e755a5a30172ba281047238d4ceacec88a349050d73",
+   "size": 69867
   },
   "firebase-sync.js": {
    "sha": "603fcb52a4528c350ff1d74ca7d859f7baab204305e703383b7698be5deea221",
@@ -52,8 +56,8 @@
    "size": 17943
   },
   "home.js": {
-   "sha": "9f70ecfad381c09ffc0d026c8f4fae8e6e560bd38534f2a04ee893a449f7fb90",
-   "size": 64349
+   "sha": "eb8ddc064fa2840075211a447aa7b9b7ed4e15a758afbf6ef3ac578fecc8b920",
+   "size": 64298
   },
   "icon-192.png": {
    "sha": "0d5ac17e8c57d9f1ed74a52231554824ef04ca539723bf462da611c9fac00372",
@@ -68,16 +72,20 @@
    "size": 4690
   },
   "index.html": {
-   "sha": "f8457fd0ed81e8bd50dca121e5b4224d62fc7803764fa05b0da67db55205642b",
-   "size": 232794
+   "sha": "4fd92d885bef3912dbbaaa22a16c01661c6dcca37e46d6c22951cf5aa5d6dc14",
+   "size": 232740
   },
   "info.js": {
    "sha": "22dd1adadb2d5e7b61769e6d9c065b4dde4b05d934f0ef15016e03eee3774c8c",
    "size": 2640
   },
   "instalments.js": {
-   "sha": "ec2aa59f52ca22ba8a274fd144cb85075ee18027d583e5650c344de3c82bd192",
-   "size": 63424
+   "sha": "62b9ad419adde4fb8d9142573f5fac0c36462d4e09d0b7c835ec23e0d3239347",
+   "size": 63373
+  },
+  "jspdf.umd.min.js": {
+   "sha": "98ccf17aa10c20bb1301762618fcc9b6ab3a4e7f26b6071d64d0b41154df3875",
+   "size": 364463
   },
   "logo.webp": {
    "sha": "e6d1d33deaac6701abadb2228c7ae33973eb2165f15245e897572153cb03c078",
@@ -88,8 +96,8 @@
    "size": 1035
   },
   "money.js": {
-   "sha": "9cce3ba03bd621bd2b758f4351409415847f5fe5ad7828de8d270016e667eec3",
-   "size": 105482
+   "sha": "f51c71f2a0036e2f099914a4a6a2ba103b8f953d1bb85ba99d0ed49d245c9756",
+   "size": 105431
   },
   "moneyin.js": {
    "sha": "53d3730c0e7ad5e201c1858418f540b3d0e2c6ada0b1cc13f89f76b0d8ad9773",
@@ -100,7 +108,7 @@
    "size": 16388
   },
   "native-bridge.js": {
-   "sha": "9704d3bddb45c00e8009aa30dbe1556f9000b77e8e8c31fb5040ad55b6524f3b",
+   "sha": "869bf73a1f85facc5dbd0277dbb628546629e4d07240b9e2fe3847e68c1b945a",
    "size": 18878
   },
   "odin-scanner.js": {
@@ -120,8 +128,8 @@
    "size": 11820
   },
   "pdf-light.js": {
-   "sha": "82332079431578066444e11a932f3dbd5ce95237ff3e5658ed87f2cf58322f80",
-   "size": 5779
+   "sha": "095d26eed57c88073a926fc802b7798772dfd84b39ae50e1eb1acf9c6d80ac64",
+   "size": 5813
   },
   "prayer.js": {
    "sha": "51fedf76b6e6ed01b438c27aee6d3edfdaceded2d7dc0caedf78a6d6d789c190",
@@ -140,8 +148,8 @@
    "size": 43392
   },
   "savings.js": {
-   "sha": "da75136aa4ca69105807e88fee6f08f5c5958d7cea51b5866492b6589418035a",
-   "size": 94612
+   "sha": "404389a2810d8793cf742bec2542be58d905767f8b49f9d6eed98b40d681451e",
+   "size": 94561
   },
   "school.js": {
    "sha": "6d1c6a1905397da8ecf10d578e073700aee76afea7eadfd90cde2313755891b2",

@@ -372,7 +372,7 @@ function planWifeReportPdf(){
   }
   if(typeof window.jspdf === 'undefined'){
     var s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+    s.src = 'jspdf.umd.min.js';
     s.onload = go;
     s.onerror = function(){ alert('Could not load the PDF library. Check your connection and try again.'); };
     document.head.appendChild(s);

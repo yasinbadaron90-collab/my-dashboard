@@ -600,7 +600,7 @@ function deleteCar(carId){
 function exportCarPDF(carId){
   if(typeof window.jspdf === 'undefined'){
     var s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+    s.src = 'jspdf.umd.min.js';
     s.onload = function(){ buildCarPDF(carId); };
     document.head.appendChild(s);
   } else {

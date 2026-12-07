@@ -5,7 +5,7 @@
 // drawn after it is converted for white paper: dark text, light lines, pale tints.
 // Builders keep their own dark-theme colours; nothing to change in them.
 // Light-themed exports never paint a dark full page, so they are not touched.
-// jsPDF is loaded on demand from the CDN, so this hooks window.jspdf.jsPDF the moment
+// jsPDF is loaded on demand (from jspdf.umd.min.js in the app since v154h), so this hooks window.jspdf.jsPDF the moment
 // the library assigns it (before any builder can use it).
 // ════════════════════════════════════════════════════════════════════
 (function(){
