@@ -50,7 +50,8 @@ var _AU_KEY_MAP = {
   'yb_moves_v1':             'moves',
   'yb_repayments_v1':        'repayments',
   'yb_carpool_payments_v1':  'carpoolPayments',
-  'yb_lends_v1':             'lends'
+  'yb_lends_v1':             'lends',
+  'yb_cp_credits_v1':        'cpCredits'
 };
 
 function _auGetFunds(){
@@ -549,6 +550,24 @@ function _auCheckPaidWithoutBacking(){
   } catch(e){
     issues.push('⚠️ Could not read carpool payment records (' + e.message + ') — carpool-settled loans may be wrongly flagged below');
   }
+  // v154g — a loan settled against a carpool credit (borrow settledBy
+  // 'credit_offset') is backed by a credit use {pmtId:'offset:<loanId>'} in
+  // yb_cp_credits_v1: the passenger's prepaid money paid it. Real incident
+  // 2026-12-07: Lezaun's R27 Zion pool loan was offset against her
+  // off-day credit and this check called it unbacked.
+  var creditOffsetSum = {}; // loanId -> credit used against it; backed only when it covers the whole loan
+  try {
+    // backups from before v151e have no cpCredits: nothing to read, not an error
+    var _cc = (_AU_SOURCE && !Array.isArray(_AU_SOURCE.cpCredits)) ? [] : _auGetJSON('yb_cp_credits_v1');
+    _cc.forEach(function(c){
+      (c.uses||[]).forEach(function(u){
+        var m = /^offset:(.+)$/.exec(String(u.pmtId||''));
+        if(m && Number(u.amount||0) > 0) creditOffsetSum[m[1]] = (creditOffsetSum[m[1]]||0) + Number(u.amount);
+      });
+    });
+  } catch(e){
+    issues.push('⚠️ Could not read carpool credits (' + e.message + ') — credit-offset loans may be wrongly flagged below');
+  }
 
   function checkEntries(entries, label){
     if(!entries || !entries.length) return;
@@ -565,7 +584,7 @@ function _auCheckPaidWithoutBacking(){
     loans.forEach(function(loan){
       var amt = Number(loan.amount||0);
       var coveredByPool = remaining >= amt - 0.01;
-      if(carpoolBackedIds[loan.id]){
+      if(carpoolBackedIds[loan.id] || (creditOffsetSum[loan.id]||0) >= amt - 0.01){
         // Settled via a traced carpool Mark Paid — real backing regardless
         // of the type:'repay' pool. Still consume pool capacity if the pool
         // WOULD have covered this loan anyway (oldest-first), so that

@@ -1,6 +1,6 @@
 {
- "ver": "v154f",
- "seq": 7,
+ "ver": "v154g",
+ "seq": 8,
  "minBinary": 18,
  "files": {
   "advisories.js": {
@@ -12,8 +12,8 @@
    "size": 59410
   },
   "audit.js": {
-   "sha": "e7142bf1f9157fc904c9c7fd78de96417915718fd76ebbb68405ff65543150da",
-   "size": 64852
+   "sha": "ae773ab335bf9c6378f3a622fc20a6e235e3396d551a59f35b92dd47aabf9a02",
+   "size": 66000
   },
   "bankfeed.js": {
    "sha": "3c50fa5b418e5e1919206c12bc16b53a8932318af1038dfb0560d648fa58af84",
@@ -100,7 +100,7 @@
    "size": 16388
   },
   "native-bridge.js": {
-   "sha": "e34249d1d200f590de48684fcd516e8069cf2c8e1e872519a9f3fed2a5b69ac2",
+   "sha": "9704d3bddb45c00e8009aa30dbe1556f9000b77e8e8c31fb5040ad55b6524f3b",
    "size": 18878
   },
   "odin-scanner.js": {

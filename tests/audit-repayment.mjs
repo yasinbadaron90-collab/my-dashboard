@@ -36,4 +36,21 @@ assert.equal(res.status, 'fail');
 // 5. Older loan flagged paid with no repay behind it (carpool-settled) must not eat the pool: unpaid R50 + R50 repay still caught
 res = run({ w:{ name:'W', entries:[ b(100,'2026-01-01',true), b(50,'2026-02-01',false), r(50,'2026-03-01') ] } });
 assert.equal(res.status, 'fail');
-console.log('audit-repayment: 5 checks passed');
+// 6. v154g: a loan settled against a carpool credit (credit use pmtId 'offset:<loanId>') has real backing
+function runPaid(borrows, credits){
+  const ctx = vm.createContext({ console });
+  ctx._b = borrows; ctx._c = credits;
+  vm.runInContext("var _AU_SOURCE=null; function _auGetJSON(k){ return k==='yb_cp_credits_v1' ? _c : []; } function _auGetBorrowData(){return _b;} function _auGetExternalBorrows(){return {};} function _auFmtR(n){return 'R'+Number(Math.abs(n).toFixed(2));}", ctx);
+  vm.runInContext(grab('_auCheckPaidWithoutBacking'), ctx);
+  return vm.runInContext('_auCheckPaidWithoutBacking()', ctx);
+}
+const lz = [ { type:'borrow', amount:27, date:'2026-12-02', paid:true, id:'xnt7ix1', settledBy:'credit_offset' } ];
+res = runPaid({ Lezaun: lz }, [ { id:'cc1', passenger:'Lezaun', uses:[ { pmtId:'offset:xnt7ix1', amount:27 } ] } ]);
+assert.equal(res.status, 'pass', res.detail);
+// 7. Same loan with no credit use behind it is still caught
+res = runPaid({ Lezaun: lz }, []);
+assert.equal(res.status, 'fail');
+// 8. A part offset (R1 of a R27 loan) is not full backing
+res = runPaid({ Lezaun: lz }, [ { id:'cc1', uses:[ { pmtId:'offset:xnt7ix1', amount:1 } ] } ]);
+assert.equal(res.status, 'fail');
+console.log('audit-repayment: 8 checks passed');
