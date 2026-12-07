@@ -537,57 +537,12 @@ function _showUpdateToast(worker){
       <span id="cfNetSummaryMsg"></span>
     </div>
 
-    <!-- ══ RECONCILE PANEL ══ -->
+    <!-- ══ RECONCILE PANEL ══
+         v154f (7 Dec 2026): the Account Balances part (FNB / Tyme / Cash boxes, Total Available Cash, Rebuild bank
+         balances) was removed at Yasin's ask: he never types balances, and the Available Cash tile at the top already
+         shows the same three amounts. The saved amounts (yb_recon_balances_v1) and every calculation that uses them are
+         unchanged; settings.js reads them from storage when the boxes are missing. Savings Balances stays. -->
     <div style="margin-top:24px;">
-      <div onclick="cfFold('recon')" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-        <div>
-          <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:16px;color:var(--text);"><span id="cfChev-recon" style="display:inline-block;width:14px;color:var(--muted);">▸</span>🏦 Account Balances</div>
-          <div style="font-size:11px;color:var(--muted);letter-spacing:1px;margin-top:2px;">Type your real balances now — future entries adjust from here</div>
-        </div>
-        <button onclick="event.stopPropagation();saveReconBalances()" style="background:#0d1a00;border:1px solid #1a3a00;border-radius:6px;padding:6px 14px;color:var(--accent);font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;cursor:pointer;">Save</button>
-      </div>
-
-      <div id="cfFold-recon" style="display:none;">
-      <!-- Three account inputs: FNB, TymeBank, Cash -->
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px;">
-        <div style="background:#0a0f1a;border:1px solid #1a2a4a;border-radius:10px;padding:12px 10px;">
-          <div style="font-size:11px;color:#4a7aaa;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;">🏛 FNB</div>
-          <div style="display:flex;align-items:center;gap:4px;">
-            <span style="font-size:11px;color:var(--muted);">R</span>
-            <input type="number" id="reconFNB" placeholder="0" oninput="updateReconTotal()"
-              style="background:none;border:none;outline:none;color:#4a9aff;font-family:'Syne',sans-serif;font-weight:800;font-size:18px;width:100%;"/>
-          </div>
-        </div>
-        <div style="background:#1a0f00;border:1px solid #4a3a00;border-radius:10px;padding:12px 10px;">
-          <div style="font-size:11px;color:#aa8a00;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;">🏦 Tyme</div>
-          <div style="display:flex;align-items:center;gap:4px;">
-            <span style="font-size:11px;color:var(--muted);">R</span>
-            <input type="number" id="reconTyme" placeholder="0" oninput="updateReconTotal()"
-              style="background:none;border:none;outline:none;color:#f2a830;font-family:'Syne',sans-serif;font-weight:800;font-size:18px;width:100%;"/>
-          </div>
-        </div>
-        <div style="background:#0d1a00;border:1px solid #1a3a00;border-radius:10px;padding:12px 10px;">
-          <div style="font-size:11px;color:#5a8800;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;">💵 Cash</div>
-          <div style="display:flex;align-items:center;gap:4px;">
-            <span style="font-size:11px;color:var(--muted);">R</span>
-            <input type="number" id="reconCash" placeholder="0" oninput="updateReconTotal()"
-              style="background:none;border:none;outline:none;color:var(--accent);font-family:'Syne',sans-serif;font-weight:800;font-size:18px;width:100%;"/>
-          </div>
-        </div>
-      </div>
-
-      <!-- Total available cash -->
-      <div style="background:#111;border:1px solid #2a2a2a;border-radius:10px;padding:16px;text-align:center;margin-bottom:10px;">
-        <div style="font-size:11px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px;">Total Available Cash</div>
-        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:32px;color:var(--accent);" id="reconTotal">R0</div>
-        <div style="font-size:11px;color:var(--muted);margin-top:4px;" id="reconLastUpdated"></div>
-      </div>
-
-      <!-- Rebuild button — wipes the bank buckets and lets the user type
-           fresh real-world balances from their actual bank apps. Useful when
-           the running totals have drifted (untracked payments, fees, etc). -->
-      <button onclick="openRebuildBalances()" style="width:100%;background:#1a0e2e;border:1px solid #5a3a8a;border-radius:10px;padding:10px;color:#a78bfa;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;margin-bottom:16px;">🔄 Rebuild Bank Balances</button>
-
       <!-- Savings Balances -->
       <div style="background:#0d1a00;border:1px solid #1a3a00;border-radius:10px;padding:16px;">
         <div style="font-size:11px;color:#5a8800;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:12px;">💰 Savings Balances</div>
@@ -596,7 +551,6 @@ function _showUpdateToast(worker){
           <span style="font-size:11px;color:#5a8800;letter-spacing:1px;text-transform:uppercase;">Total Saved</span>
           <span style="font-family:'Syne',sans-serif;font-weight:800;font-size:18px;color:var(--accent);" id="reconSavingsTotal">R0</span>
         </div>
-      </div>
       </div>
     </div>
 
