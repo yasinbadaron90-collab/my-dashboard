@@ -2,6 +2,7 @@
     "name": "YB Dashboard",
     "short_name": "YB",
     "description": "Personal savings, carpool & car tracker",
+    "id": "/my-dashboard/",
     "start_url": "/my-dashboard/",
     "scope": "/my-dashboard/",
     "display": "standalone",
