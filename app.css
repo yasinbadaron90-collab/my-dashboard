@@ -979,6 +979,9 @@ body:has(#ybOtaItem.yb-upd-dot) .more-row[data-ota]::after{content:"";position:a
   #page-savings .topbar{flex-wrap:wrap;align-items:flex-start;gap:12px;}
   #page-savings .topbar > div:has(#bankStrip){width:100%;max-width:none !important;order:2;}
   #bankStrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));}
+  /* v154p: bordered table look - every cell gets a right + bottom line (outer edge clipped by the panel) */
+  #bankStrip{margin:0 -1px -1px 0;}
+  #bankStrip > div{border:0 !important;box-shadow:inset -1px -1px 0 var(--border);}
   .home-toast{left:calc(50% + var(--dsk-nav-w) / 2);bottom:24px;}
   #reminderBanner{left:var(--dsk-nav-w) !important;}
   #cfSummaryCard{min-width:0;box-sizing:border-box;max-width:100%;overflow:hidden;}
