@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>YB Dashboard - sign in for the PC app</title>
+<style>
+  body{margin:0;background:#0a0a0a;color:#efefef;font-family:'Segoe UI',Arial,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center}
+  .box{max-width:360px;padding:24px}
+  h2{color:#c8f230;margin:0 0 8px}
+  p{color:#a0a0a0;font-size:14px;line-height:1.5}
+  button{margin-top:18px;width:100%;padding:13px;border-radius:10px;border:0;background:#c8f230;color:#0a0a0a;font-size:15px;font-weight:600;cursor:pointer}
+  button:disabled{opacity:.5;cursor:default}
+  #err{color:#f23060;font-size:13px;margin-top:14px;min-height:16px}
+</style>
+</head>
+<body>
+<div class="box">
+  <h2>YB Dashboard</h2>
+  <p>Sign in with Google here, then go back to the YB Dashboard app on your PC. Your sign-in is passed to the app on this computer only.</p>
+  <button id="go" disabled>Sign in with Google</button>
+  <div id="err"></div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script>
+// Used only by the Windows app (desktop/ in this repo). The app starts a
+// one-shot server on 127.0.0.1:<port>; this page signs in with Google here, in
+// a normal browser (Google refuses sign-in inside app windows), then POSTs the
+// Google tokens to that local server and signs out of this page again.
+(function(){
+  var q = new URLSearchParams(location.search);
+  var port = q.get('port') || '', state = q.get('state') || '';
+  var err = document.getElementById('err'), btn = document.getElementById('go');
+  var okPort = /^[0-9]{4,5}$/.test(port) && +port >= 1024 && +port <= 65535;
+  var okState = /^[a-f0-9]{32}$/.test(state);
+  if(!okPort || !okState){ err.textContent = 'This page is opened from the YB Dashboard app. Start sign-in there.'; return; }
+  if(typeof firebase === 'undefined'){ err.textContent = 'Could not load sign-in. Check your internet and reload.'; return; }
+  firebase.initializeApp({
+    apiKey: "AIzaSyDF8tMtpqWufVg71B5LIVU4M-sEIo0mK3o",
+    authDomain: "my-dashboard-b3483.firebaseapp.com",
+    projectId: "my-dashboard-b3483",
+    appId: "1:914527720822:web:dc7ba9fd9ae164ee3e1657"
+  });
+  btn.disabled = false;
+  btn.onclick = function(){
+    err.textContent = ''; btn.disabled = true;
+    firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(function(result){
+      var c = result.credential;
+      if(!c || !c.idToken) throw new Error('Google did not return a sign-in token.');
+      var f = document.createElement('form');
+      f.method = 'POST'; f.action = 'http://127.0.0.1:' + port + '/cb';
+      [['state', state], ['idToken', c.idToken], ['accessToken', c.accessToken || '']].forEach(function(kv){
+        var i = document.createElement('input'); i.type = 'hidden'; i.name = kv[0]; i.value = kv[1]; f.appendChild(i);
+      });
+      document.body.appendChild(f);
+      return firebase.auth().signOut().catch(function(){}).then(function(){ f.submit(); });
+    }).catch(function(e){
+      btn.disabled = false;
+      err.textContent = 'Sign-in failed: ' + (e && e.message ? e.message : e);
+    });
+  };
+})();
+</script>
+</body>
+</html>

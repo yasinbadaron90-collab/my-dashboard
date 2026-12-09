@@ -221,6 +221,22 @@ function fbSignInWithGoogle(){
     if(errEl) errEl.textContent = 'Firebase not ready yet. Please wait and try again.';
     return;
   }
+  // v154m: in the Windows app Google refuses sign-in inside the window, so the
+  // app signs in through the user's normal browser (desktop-login.html) and hands
+  // back the Google tokens. Phones and browsers never have window.ybDesktop.
+  if(window.ybDesktop && typeof window.ybDesktop.signIn === 'function'){
+    if(statusEl) statusEl.textContent = 'Finish signing in in your browser, then come back here...';
+    window.ybDesktop.signIn().then(function(r){
+      return _fb.auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(r.idToken, r.accessToken || null));
+    }).then(function(){
+      if(statusEl) statusEl.textContent = '';
+    }).catch(function(e){
+      console.warn('[Firebase] Desktop sign-in failed:', e);
+      if(errEl) errEl.textContent = 'Sign-in failed: ' + ((e && e.message) || e);
+      if(statusEl) statusEl.textContent = '';
+    });
+    return;
+  }
   var provider = new firebase.auth.GoogleAuthProvider();
   if(statusEl) statusEl.textContent = 'Opening Google sign-in...';
   _fb.auth.signInWithPopup(provider).then(function(result){

@@ -1,0 +1,50 @@
+{
+  "name": "yb-dashboard-desktop",
+  "productName": "YB Dashboard",
+  "version": "1.0.0",
+  "description": "YB Dashboard for Windows: the live dashboard in its own window",
+  "main": "main.js",
+  "author": "Yasin Badaron",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win dir --x64 --publish never && node set-exe-resources.js \"dist/win-unpacked/YB Dashboard.exe\" icon.ico && electron-builder --win portable --x64 --prepackaged dist/win-unpacked --publish never"
+  },
+  "build": {
+    "appId": "za.yb.dashboard.desktop",
+    "productName": "YB Dashboard",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "offline.html",
+      "icon.png",
+      "icon.ico",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.ico",
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "YB-Dashboard-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.0.12",
+    "pe-library": "2.0.3",
+    "resedit": "3.1.1"
+  }
+}
