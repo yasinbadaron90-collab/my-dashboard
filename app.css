@@ -979,4 +979,11 @@ body:has(#ybOtaItem.yb-upd-dot) .more-row[data-ota]::after{content:"";position:a
   #reminderBanner{left:var(--dsk-nav-w) !important;}
   #cfSummaryCard{min-width:0;box-sizing:border-box;max-width:100%;overflow:hidden;}
   #cfSummaryChart{max-width:100% !important;}
+  html{scrollbar-color:#3a3a3a #0d0d0d;}
+  :root.light{scrollbar-color:#bbb #f5f5f5;}
+  ::-webkit-scrollbar{width:12px;height:12px;}
+  ::-webkit-scrollbar-track{background:#0d0d0d;}
+  ::-webkit-scrollbar-thumb{background:#3a3a3a;border-radius:6px;border:2px solid #0d0d0d;}
+  :root.light ::-webkit-scrollbar-track{background:#f5f5f5;}
+  :root.light ::-webkit-scrollbar-thumb{background:#bbb;border-color:#f5f5f5;}
 }
