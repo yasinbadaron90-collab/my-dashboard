@@ -975,6 +975,10 @@ body:has(#ybOtaItem.yb-upd-dot) .more-row[data-ota]::after{content:"";position:a
   .page{max-width:calc(var(--dsk-max) + 64px);margin-left:auto;margin-right:auto;}
   .topbar,.fund-grid,.add-global-btn,[style*="max-width:720px"]{max-width:var(--dsk-max) !important;}
   #moneyInFAB,#spendFAB,#moveFAB,#fabToggle{margin-bottom:0;}
+  /* v154o: Pockets title sat under a tall Balances panel (blank gap). Wide screens: panel goes full width under the title, rows in 4 columns. */
+  #page-savings .topbar{flex-wrap:wrap;align-items:flex-start;gap:12px;}
+  #page-savings .topbar > div:has(#bankStrip){width:100%;max-width:none !important;order:2;}
+  #bankStrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));}
   .home-toast{left:calc(50% + var(--dsk-nav-w) / 2);bottom:24px;}
   #reminderBanner{left:var(--dsk-nav-w) !important;}
   #cfSummaryCard{min-width:0;box-sizing:border-box;max-width:100%;overflow:hidden;}
