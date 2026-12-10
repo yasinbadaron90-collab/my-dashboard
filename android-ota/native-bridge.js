@@ -259,7 +259,7 @@
   var Cap = window.Capacitor, P = Cap && Cap.Plugins;
   var O = (P && P.YBOta) || (Cap && Cap.registerPlugin && Cap.registerPlugin('YBOta'));
   if (!O) return;
-  var VER = 'v154r', SEQ = parseInt('14', 10) || 0;
+  var VER = 'v154s', SEQ = parseInt('15', 10) || 0;
   // Keep an update only once the app really works: its main functions exist and the menu is on screen. If that never
   // happens in 40 s the update is not confirmed, and the next launch goes back to the built-in version (MainActivity).
   var healthTries = 0, healthTimer = setInterval(function(){
