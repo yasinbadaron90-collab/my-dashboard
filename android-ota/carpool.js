@@ -43,6 +43,16 @@ function renderSavingsChart() {
   var W = canvas.parentElement ? (canvas.parentElement.offsetWidth || (window.innerWidth - 32)) : (window.innerWidth - 32);
   if (W < 10) W = window.innerWidth - 32;
   W = Math.min(W, window.innerWidth - 32); // never overflow screen
+  // v154n (PC only, phone path above is unchanged): on a wide window the card is
+  // narrower than the screen, so size the chart to the card's inner width, and do
+  // not draw while the card is hidden (the fallback above is the screen width,
+  // which overflowed the card in the Reports > Savings view).
+  var _par = canvas.parentElement;
+  if (window.innerWidth >= 1100 && _par) {
+    if (!_par.offsetWidth) return;
+    var _cs = getComputedStyle(_par);
+    W = Math.max(200, Math.floor(_par.clientWidth - (parseFloat(_cs.paddingLeft) || 0) - (parseFloat(_cs.paddingRight) || 0)));
+  }
 
   var MS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var now = new Date();
@@ -1798,6 +1808,7 @@ function rptApplyView() {
 function rptShowTile(id) {
   _rptView = id;
   rptApplyView();
+  if (id === 'rptFolderSavings') _deferRenderSavingsChart();
   if (id === 'rptFolderNetworth') setTimeout(function(){ if (typeof renderNetWorth === 'function') renderNetWorth(); }, 80);
   if (id === 'rptFolderForecast')  setTimeout(function(){ if (typeof _fcRenderOutputs === 'function') _fcRenderOutputs(); }, 60);
   var pg = document.getElementById('page-reports');
