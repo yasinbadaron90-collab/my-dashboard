@@ -1,6 +1,6 @@
 {
- "ver": "v154q",
- "seq": 13,
+ "ver": "v154r",
+ "seq": 14,
  "minBinary": 18,
  "files": {
   "advisories.js": {
@@ -76,7 +76,7 @@
    "size": 4690
   },
   "index.html": {
-   "sha": "5c70bd5acfd661d658509e9f97381551de7ebc4b148d176b3ea046eeb8501ba7",
+   "sha": "0ccb75d08464d0713139353269b9cc2a14fe83a90c9ef3aba3bda19b53c2499f",
    "size": 234318
   },
   "info.js": {
@@ -112,7 +112,7 @@
    "size": 16388
   },
   "native-bridge.js": {
-   "sha": "97b0079c932429eb16e035fa37ad7c8372e7ce99a27bf2038b2c37d4665cc095",
+   "sha": "b0bd8c4e3dcb607945c4c406881e81f0ffaf690d12d1eddecd58fd4dd27910f7",
    "size": 18879
   },
   "odin-scanner.js": {
