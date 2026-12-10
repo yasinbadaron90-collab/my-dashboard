@@ -350,6 +350,75 @@ function getDay(ds){
   return cpData[mk][ds];
 }
 function passengerAmt(dd,p){const v=dd[p];if(!v||typeof v==='string')return 0;return v.amt||0;}
+
+// ==== cpRun begin (v154t) ====
+// Run buttons on the Carpool page read the day's marks: absent (R0) passengers are left out; a half day with an AM or PM tag rides only that run
+// (no tag = both). A day with no entry at all counts as "not marked": everyone, so nobody is skipped by a forgotten mark.
+var CP_RUN_MAP = {
+  morning: { to: 'Work', regular: [['David','Astron'],['Lezaun','Lezaun'],['Jose','Jose'],['Shireen','Shireen']],
+                         zonte:   [['David','Astron'],['Shireen','Zonte'],['Lezaun','Lezaun'],['Jose','Jose']] },
+  evening: { to: 'Home', regular: [['Shireen','Shireen'],['Jose','Jose'],['Lezaun','Lezaun'],['David','David']],
+                         zonte:   [['Jose','Jose'],['Lezaun','Lezaun'],['Shireen','Zonte'],['David','David']] }
+};
+function cpHalfOf(name, pdata, tariff){
+  var pd=(pdata||[]).find(function(x){return x.name===name;});
+  var full=(pd&&typeof pd.defaultAmt==='number'&&pd.defaultAmt>0)?pd.defaultAmt:tariff.full;
+  return Math.round(full/2);
+}
+function cpRunCore(kind, variant, dd, pdata, tariff){
+  var map=CP_RUN_MAP[kind][variant], who=[], stops=[];
+  // a day counts as marked only when a passenger entry exists (a notes-only day is not marked)
+  var marked=!!(dd&&typeof dd==='object'&&Object.keys(dd).some(function(k){return k!=='notes'&&dd[k]&&typeof dd[k]==='object';}));
+  map.forEach(function(pair){
+    var name=pair[0], on=true;
+    if(marked){
+      var e=dd[name];
+      on=!!(e&&typeof e==='object'&&(e.amt||0)>0);
+      if(on&&e.part&&e.amt===cpHalfOf(name,pdata,tariff)){
+        if(e.part==='am'&&kind==='evening') on=false;
+        if(e.part==='pm'&&kind==='morning') on=false;
+      }
+    }
+    if(on){ who.push(name); stops.push(pair[1]); }
+  });
+  return { marked:marked, who:who, stops:stops, to:CP_RUN_MAP[kind].to };
+}
+function cpRunDate(kind, now, isHol){
+  var d=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  if(kind==='morning'&&now.getHours()>=12) d.setDate(d.getDate()+1);
+  while(d.getDay()===0||d.getDay()===6||(isHol&&isHol(d))) d.setDate(d.getDate()+1);
+  return d;
+}
+// ==== cpRun end ====
+function cpUpdateRunButtons(){
+  var btns=document.querySelectorAll('.cp-run-btn[data-run]'); if(!btns.length) return;
+  var now=new Date(), tariff=(typeof loadCarpoolTariff==='function')?loadCarpoolTariff():{full:52,half:26};
+  btns.forEach(function(a){
+    var kind=a.getAttribute('data-run'), variant=a.getAttribute('data-variant')||'regular';
+    var d=cpRunDate(kind,now,function(x){return typeof isSAHoliday==='function'&&isSAHoliday(localDateStr(x));}), ds=localDateStr(d), mk=ds.slice(0,7);
+    var r=cpRunCore(kind,variant,cpData[mk]&&cpData[mk][ds],PASSENGER_DATA,tariff);
+    var lab=d.toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short'});
+    var sub=a.querySelector('.cp-run-sub');
+    if(!r.stops.length){ a.setAttribute('data-empty','1'); a.setAttribute('href','#'); if(sub) sub.textContent='Nobody on '+lab; }
+    else {
+      a.removeAttribute('data-empty');
+      a.setAttribute('href','ybmaps://trip?kind='+kind+'&stops='+r.stops.join(',')+'&to='+r.to);
+      if(sub) sub.textContent=lab+': '+r.who.join(', ')+(r.marked?'':' (not marked)');
+    }
+  });
+}
+document.addEventListener('click',function(e){
+  var a=e.target&&e.target.closest&&e.target.closest('.cp-run-btn[data-run]'); if(!a) return;
+  try{ cpUpdateRunButtons(); }catch(x){}
+  if(a.getAttribute('data-empty')) e.preventDefault();
+},true);
+document.addEventListener('DOMContentLoaded',function(){ try{cpUpdateRunButtons();}catch(e){} });
+function setTripPart(btn){
+  const ds=btn.getAttribute('data-date'), p=btn.getAttribute('data-passenger'), part=btn.getAttribute('data-part'), mk=ds.slice(0,7);
+  const e=cpData[mk]&&cpData[mk][ds]&&cpData[mk][ds][p]; if(!e||typeof e!=='object') return;
+  if(e.part===part) delete e.part; else e.part=part;
+  saveCP(); renderCarpool();
+}
 function passengerPaid(dd,p){const v=dd[p];if(!v||typeof v==='string')return false;return v.paid||false;}
 function dayTotal(dd){return PASSENGERS.reduce((s,p)=>s+passengerAmt(dd,p),0);}
 function cpChangeMonth(dir){
@@ -561,6 +630,10 @@ function renderCarpool(){
             extraHistOption = `<option value="${val}" selected style="background:${bg};color:${fg}">${histLabel}</option>`;
           }
         }
+        const _isHalf = hasEntry && amt>0 && amt===_pHalf;
+        const _part = _isHalf ? (cpData[mk2][ds][p].part||'') : '';
+        const _chip = function(k,t){ const on=_part===k; return `<button type="button" data-date="${ds}" data-passenger="${p}" data-part="${k}" onclick="setTripPart(this)" style="flex:1;font-size:10px;padding:3px 0;border-radius:5px;border:1px solid ${on?'var(--accent)':'#333'};background:${on?'var(--accent)':'#1a1a1a'};color:${on?'#111':'#888'};cursor:pointer;">${t}</button>`; };
+        const _chips = _isHalf ? `<div style="display:flex;gap:3px;margin-top:4px;width:90px;">${_chip('am','AM')}${_chip('pm','PM')}</div>` : '';
         return `<td><select data-date="${ds}" data-passenger="${p}" onchange="setTripSelect(this)" style="${selStyle}">
           <option value="absent"   ${val==='absent'   ?'selected':''} style="background:#111;color:var(--muted)">— Absent</option>
           ${extraHistOption}
@@ -569,7 +642,7 @@ function renderCarpool(){
           <option value="${halfUnpaidV}" ${val===halfUnpaidV?'selected':''} style="background:#1e1400;color:#f2a830">R${halfVal} ⏳</option>
           <option value="${halfPaidV}"   ${val===halfPaidV  ?'selected':''} style="background:#1a2e00;color:var(--accent)">R${halfVal} ✓</option>
           <option value="0_present"${val==='0_present'?'selected':''} style="background:#222;color:var(--muted)">R0</option>
-        </select></td>`;
+        </select>${_chips}</td>`;
       }).join('')}<td class="tc">${tot>0?fmtR(tot):'<span style="color:var(--muted2)">—</span>'}</td><td class="nc"><input class="notes-inp" placeholder="notes..." value="${(dd.notes||'').replace(/"/g,'&quot;')}" data-date="${ds}" onchange="setNote(this)"/></td>`;
       tbody.appendChild(tr);
     });
@@ -583,6 +656,7 @@ function renderCarpool(){
   document.querySelectorAll('.cp-table select').forEach(function(sel){
     styleSelect(sel, sel.value);
   });
+  try{ cpUpdateRunButtons(); }catch(e){}
 }
 
 function styleSelect(sel, val){
@@ -635,6 +709,7 @@ function setTripSelect(sel){
   } else {
     const parts=val.split('_');
     cpData[mk][ds][p]={amt:parseInt(parts[0]),paid:parts[1]==='paid'};
+    if(_old.part && _old.amt===cpData[mk][ds][p].amt) cpData[mk][ds][p].part=_old.part;   // v154t: paying a half day keeps its AM/PM tag
   }
   styleSelect(sel, val);
   saveCP();

@@ -486,7 +486,9 @@ function saveQuickEntry(){
     if(!card) return;
     const amt = card.dataset.amt==='' ? 0 : parseFloat(card.dataset.amt)||0;
     const paid = card.dataset.paid==='true';
+    const _prev = cpData[mk][ds][p];
     cpData[mk][ds][p] = {amt:amt, paid:paid};
+    if(_prev && typeof _prev==='object' && _prev.part && _prev.amt===amt) cpData[mk][ds][p].part = _prev.part;   // v154t: keep the AM/PM tag
   });
   saveCP();
   renderCarpool();
