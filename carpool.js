@@ -3383,6 +3383,7 @@ function cpPlusGo(what){
   if(what === 'trips' && typeof openQuickEntry === 'function') openQuickEntry();
   else if(what === 'borrow' && typeof openBorrowModal === 'function') openBorrowModal();
   else if(what === 'repay' && typeof openRepayModal === 'function') openRepayModal();
+  else if(what === 'lift') openLiftQuote();
   else if(what === 'stmt') _cpOpenPane();
 }
 function _cpOpenPane(){
@@ -3508,4 +3509,64 @@ function cpTodayConfirm(){
   saveCP();
   _cpTodayPick = null;
   renderCarpool();
+}
+
+// ── v155a — Lift quote ────────────────────────────────────────────────────
+// A one-off lift (weekend, there and back). Bolt price is typed in (Bolt has no public price feed), Yasin sets his own
+// amount, sends the quote as a message, and if it is agreed the amount goes on her bill through the SAME Borrow path
+// as every other statement-only charge (noPocketImpact: prints on the statement, counts in what she owes, no pocket,
+// Cash Flow or bank movement). No new money logic: it only fills in the Borrow modal.
+function _liftNum(id){ var v=parseFloat((document.getElementById(id)||{}).value); return isNaN(v)?0:Math.round(v*100)/100; }
+function _liftWhere(){ return String((document.getElementById('liftWhere')||{}).value||'').replace(/[^\x20-\x7E]/g,'').replace(/[<>&"'\\]/g,'').trim(); }   // ASCII only: the statement PDF drops accents and emoji, the list is innerHTML
+function liftBoltTotal(){ var one=_liftNum('liftBolt'); var back=document.getElementById('liftReturn'); return Math.round(one*(back&&back.checked?2:1)*100)/100; }
+function openLiftQuote(){
+  try{ if(typeof loadPassengers==='function') loadPassengers(); }catch(e){}
+  var list=(typeof PASSENGERS!=='undefined'&&PASSENGERS.length)?PASSENGERS:(window.PASSENGERS||[]);
+  var sel=document.getElementById('liftPassenger');
+  sel.innerHTML=list.map(function(p){ return '<option value="'+p+'">'+p+'</option>'; }).join('');
+  ['liftWhere','liftBolt','liftMine'].forEach(function(id){ document.getElementById(id).value=''; });
+  document.getElementById('liftReturn').checked=true;
+  document.getElementById('liftDate').value=localDateStr(new Date());
+  liftCalc();
+  document.getElementById('liftModal').classList.add('active');
+}
+function liftCalc(){
+  var t=liftBoltTotal(), el=document.getElementById('liftBoltTotal');
+  if(el) el.textContent=t>0?('Bolt for this trip: '+fmtR(t)):'';
+  var mine=document.getElementById('liftMine'); if(mine) mine.placeholder=t>0?('Bolt: '+t):'your amount';
+}
+function liftQuoteText(){
+  var who=document.getElementById('liftPassenger').value;
+  if(!who){ alert('No passengers set up.'); return; }
+  var where=_liftWhere();
+  var mine=_liftNum('liftMine'), t=liftBoltTotal();
+  var back=document.getElementById('liftReturn').checked;
+  var s='Hi '+who+', lift'+(where?' to '+where:'')+(back?' there and back':'')+': '+fmtR(mine);
+  if(t>0) s+=' (Bolt would be '+fmtR(t)+')';
+  return s+'. Let me know if that works for you.';
+}
+function liftSend(){
+  if(!(_liftNum('liftMine')>0)){ alert('Enter your price first.'); return; }
+  if(!document.getElementById('liftPassenger').value){ alert('No passengers set up.'); return; }
+  var text=liftQuoteText();
+  if(navigator.share){ navigator.share({text:text}).catch(function(){}); return; }
+  try{ navigator.clipboard.writeText(text).then(function(){ alert('Quote copied. Paste it into WhatsApp.'); }, function(){ prompt('Copy the quote:',text); }); }
+  catch(e){ prompt('Copy the quote:',text); }
+}
+function liftAdd(){
+  var who=document.getElementById('liftPassenger').value;
+  var mine=_liftNum('liftMine');
+  if(!who||!(mine>0)){ alert('Enter your price first.'); return; }
+  var where=_liftWhere();
+  var back=document.getElementById('liftReturn').checked;
+  var date=document.getElementById('liftDate').value||localDateStr(new Date());
+  closeModal('liftModal');
+  openBorrowModal();
+  document.getElementById('borrowPassenger').value=who;
+  document.getElementById('borrowAmt').value=mine;
+  document.getElementById('borrowDate').value=date;
+  document.getElementById('borrowNote').value='Lift'+(where?' to '+where:'')+(back?' (there and back)':'');
+  document.getElementById('borrowNoPocketImpact').checked=true;
+  try{ _borrowUpdateFeeHint(); }catch(e){}
+  try{ updateLendingGuardrail(); }catch(e){}
 }

@@ -411,6 +411,7 @@ function _showUpdateToast(worker){
           <div id="cpPlusMenu" style="display:none;position:absolute;right:0;top:42px;z-index:50;background:var(--surface);border:1px solid var(--border);border-radius:10px;min-width:200px;padding:4px 0;box-shadow:0 8px 24px rgba(0,0,0,.4);">
             <div class="cp-plus-item" onclick="cpPlusGo('trips')">Log trips</div>
             <div class="cp-plus-item" onclick="cpPlusGo('borrow')">Passenger borrowed</div>
+            <div class="cp-plus-item" onclick="cpPlusGo('lift')">Lift quote</div>
             <div class="cp-plus-item" onclick="cpPlusGo('repay')">Passenger repaid</div>
             <div class="cp-plus-item" onclick="cpPlusGo('stmt')">Statements</div>
           </div>
@@ -1484,6 +1485,27 @@ function _showUpdateToast(worker){
   </div>
 </div>
 
+<div class="overlay" id="liftModal">
+  <div class="modal">
+    <h2 style="color:#a78bfa;">🚗 Lift quote</h2>
+    <div class="field"><label>Passenger</label>
+      <select id="liftPassenger" style="width:100%;background:#1a1a1a;border:1px solid #333;color:#efefef;font-family:'DM Mono',monospace;font-size:13px;padding:10px 12px;border-radius:6px;outline:none;"></select>
+    </div>
+    <div class="field"><label>Where to</label><input type="text" id="liftWhere" placeholder="e.g. Canal Walk"/></div>
+    <div class="field"><label>Bolt price, one way (R)</label><input type="number" id="liftBolt" placeholder="e.g. 120" oninput="liftCalc()"/></div>
+    <div class="field" style="display:flex;gap:8px;align-items:center;"><input type="checkbox" id="liftReturn" checked onchange="liftCalc()" style="width:16px;height:16px;accent-color:#a78bfa;"/><label for="liftReturn" style="text-transform:none;letter-spacing:0;margin:0;font-size:12px;">Return trip too (there and back)</label></div>
+    <div id="liftBoltTotal" style="font-size:12px;color:var(--muted);margin:0 0 10px 0;"></div>
+    <div class="field"><label>My price (R)</label><input type="number" id="liftMine" placeholder="your amount"/></div>
+    <div class="field"><label>Date</label><input type="date" id="liftDate"/></div>
+    <div class="btn-row" style="display:flex;gap:8px;">
+      <button class="btn ghost" onclick="closeModal('liftModal')">Close</button>
+      <button class="btn" onclick="liftSend()" style="background:#a78bfa;color:#000;flex:1;padding:11px;border:none;border-radius:6px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;">Send quote</button>
+    </div>
+    <div class="btn-row" style="display:flex;gap:8px;margin-top:8px;">
+      <button class="btn" onclick="liftAdd()" style="background:#a78bfa;color:#000;flex:1;padding:11px;border:none;border-radius:6px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;">Agreed: add to her bill</button>
+    </div>
+  </div>
+</div>
 <div class="overlay" id="borrowModal">
   <div class="modal">
     <h2 style="color:#a78bfa;">🤝 Log Money Lent <button class="info-btn" onclick="openInfo('Lend to a carpool person', 'Carpool person needs cash. Pick them, amount, the pocket it comes from. Adds to their carpool tab — they\'ll see it owed next time you settle with them.')">ⓘ</button></h2>
