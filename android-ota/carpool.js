@@ -3534,6 +3534,18 @@ function liftCalc(){
   var t=liftBoltTotal(), el=document.getElementById('liftBoltTotal');
   if(el) el.textContent=t>0?('Bolt for this trip: '+fmtR(t)):'';
   var mine=document.getElementById('liftMine'); if(mine) mine.placeholder=t>0?('Bolt: '+t):'your amount';
+  var rb=document.getElementById('liftRouteBtn');   // Route in YB Maps: only when "Where to" has text
+  if(rb){ var on=!!_liftWhere(); rb.disabled=!on; rb.style.opacity=on?'1':'.45'; }
+  var ab=document.getElementById('liftAddBtn'), ps=document.getElementById('liftPassenger');   // person-aware wording (was always "her")
+  if(ab) ab.textContent=(ps&&ps.value)?('Agreed: add to '+ps.value+"'s bill"):'Agreed: add to bill';
+}
+// Hand the place to YB Maps (nothing else leaves the Dashboard: no names, no amounts). Maps previews the route; Start stays manual.
+function liftRoute(){
+  var where=_liftWhere();
+  if(!where){ alert('Type where to first.'); return; }
+  var q='dest='+encodeURIComponent(where);
+  if(/android/i.test(navigator.userAgent||'')) window.location.href='ybmaps://trip?'+q;
+  else window.open('https://yasinbadaron90-collab.github.io/yb-maps/?'+q,'_blank');
 }
 function liftQuoteText(){
   var who=document.getElementById('liftPassenger').value;

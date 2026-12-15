@@ -1489,9 +1489,9 @@ function _showUpdateToast(worker){
   <div class="modal">
     <h2 style="color:#a78bfa;">🚗 Lift quote</h2>
     <div class="field"><label>Passenger</label>
-      <select id="liftPassenger" style="width:100%;background:#1a1a1a;border:1px solid #333;color:#efefef;font-family:'DM Mono',monospace;font-size:13px;padding:10px 12px;border-radius:6px;outline:none;"></select>
+      <select id="liftPassenger" onchange="liftCalc()" style="width:100%;background:#1a1a1a;border:1px solid #333;color:#efefef;font-family:'DM Mono',monospace;font-size:13px;padding:10px 12px;border-radius:6px;outline:none;"></select>
     </div>
-    <div class="field"><label>Where to</label><input type="text" id="liftWhere" placeholder="e.g. Canal Walk"/></div>
+    <div class="field"><label>Where to</label><input type="text" id="liftWhere" placeholder="e.g. Canal Walk" oninput="liftCalc()"/></div>
     <div class="field"><label>Bolt price, one way (R)</label><input type="number" id="liftBolt" placeholder="e.g. 120" oninput="liftCalc()"/></div>
     <div class="field" style="display:flex;gap:8px;align-items:center;"><input type="checkbox" id="liftReturn" checked onchange="liftCalc()" style="width:16px;height:16px;accent-color:#a78bfa;"/><label for="liftReturn" style="text-transform:none;letter-spacing:0;margin:0;font-size:12px;">Return trip too (there and back)</label></div>
     <div id="liftBoltTotal" style="font-size:12px;color:var(--muted);margin:0 0 10px 0;"></div>
@@ -1502,7 +1502,10 @@ function _showUpdateToast(worker){
       <button class="btn" onclick="liftSend()" style="background:#a78bfa;color:#000;flex:1;padding:11px;border:none;border-radius:6px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;">Send quote</button>
     </div>
     <div class="btn-row" style="display:flex;gap:8px;margin-top:8px;">
-      <button class="btn" onclick="liftAdd()" style="background:#a78bfa;color:#000;flex:1;padding:11px;border:none;border-radius:6px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;">Agreed: add to her bill</button>
+      <button class="btn" id="liftAddBtn" onclick="liftAdd()" style="background:#a78bfa;color:#000;flex:1;padding:11px;border:none;border-radius:6px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;">Agreed: add to bill</button>
+    </div>
+    <div class="btn-row" style="display:flex;gap:8px;margin-top:8px;">
+      <button class="btn" id="liftRouteBtn" onclick="liftRoute()" disabled style="background:#222;color:#a78bfa;border:1px solid #a78bfa;flex:1;padding:11px;border-radius:6px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;opacity:.45;">Route in YB Maps</button>
     </div>
   </div>
 </div>
