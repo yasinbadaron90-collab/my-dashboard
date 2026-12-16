@@ -3188,15 +3188,52 @@ function _mrBuildPdf(rep){
     y += 5;
   }
 
-  // ── money in by source
-  section('Money in, by source');
-  Object.keys(rep.inBy).sort(function(a,b){ return rep.inBy[b].amt - rep.inBy[a].amt; }).forEach(function(k){
-    ensure(7);
-    txt(k+'  ('+rep.inBy[k].n+')', L, y, { size:9 });
-    txt(_mrMoney(rep.inBy[k].amt), R, y, { size:9, align:'right' });
-    y += 6; rule(y-3.6);
+  // ── v155c PAGE 1: the glance page (bars drawn from rep only, nothing recomputed)
+  var net = _mrR2(rep.inTotal - rep.outTotal);
+  doc.setFillColor.apply(doc, net < 0 ? [252,236,239] : [232,246,236]);
+  doc.roundedRect(L, y, R-L, 9, 1.5, 1.5, 'F');
+  txt('NET CASH FLOW (in - out, moves excluded)', L+3, y+6, { size:7.5, bold:true, color:MUTE });
+  txt((net > 0 ? '+' : '')+_mrMoney(net), R-3, y+6.3, { size:10.5, bold:true, color: net < 0 ? RED : GREEN, align:'right' });
+  y += 14;
+  function bars(title, total, map, x0, w, col){
+    var yy = y;
+    txt(title.toUpperCase(), x0, yy, { size:8, bold:true, color:MUTE });
+    txt(_mrMoney(total), x0+w, yy, { size:8, bold:true, align:'right' });
+    yy += 2; doc.setDrawColor.apply(doc, INK); doc.setLineWidth(0.2); doc.line(x0, yy, x0+w, yy); yy += 6;
+    var keys = Object.keys(map).sort(function(a,b){ return map[b].amt - map[a].amt; });
+    if(!keys.length){ txt('Nothing this month.', x0, yy, { size:8, color:MUTE }); yy += 8; }
+    keys.forEach(function(k){
+      var amt = map[k].amt, pct = total > 0 ? amt/total : 0;
+      txt(k+'  ('+map[k].n+')', x0, yy, { size:8.5 });
+      txt(_mrMoney(amt)+'  '+(pct*100).toFixed(1)+'%', x0+w, yy, { size:8.5, align:'right' });
+      doc.setFillColor(238,238,238); doc.rect(x0, yy+1.6, w, 2.2, 'F');
+      doc.setFillColor.apply(doc, col); doc.rect(x0, yy+1.6, Math.max(0.4, w*pct), 2.2, 'F');
+      yy += 11;
+    });
+    return yy;
+  }
+  var y1 = bars('Money in, by source', rep.inTotal, rep.inBy, L, 86, GREEN);
+  var y2 = bars('Money out, by type', rep.outTotal, rep.outBy, R-86, 86, RED);
+  y = Math.max(y1, y2) + 2;
+
+  section('Key facts');
+  function topOf(map){ var k = Object.keys(map).sort(function(a,b){ return map[b].amt - map[a].amt; })[0]; return k ? { k:k, v:map[k] } : null; }
+  var tIn = topOf(rep.inBy), tOut = topOf(rep.outBy);
+  var facts = [];
+  if(tIn) facts.push(['Top earner', tIn.k, _mrMoney(tIn.v.amt)+' from '+tIn.v.n+(tIn.v.n === 1 ? ' entry' : ' entries')]);
+  if(tOut) facts.push(['Biggest outflow', tOut.k, _mrMoney(tOut.v.amt)+' in '+tOut.v.n+(tOut.v.n === 1 ? ' entry' : ' entries')]);
+  var big = rep.pockets.slice().sort(function(a,b){ return b.close - a.close; }).slice(0,3);
+  if(big.length) facts.push(['Biggest pockets', big.map(function(p){ return _mrClean(p.name); }).join(', '), big.map(function(p){ return _mrMoney(p.close); }).join('  /  ')]);
+  facts.forEach(function(f){
+    ensure(14);
+    txt(f[0].toUpperCase(), L, y, { size:7, bold:true, color:MUTE });
+    txt(fit(f[1], 120, 9.5), L, y+5.5, { size:9.5, bold:true });
+    txt(fit(f[2], 70, 8.5), R, y+5.5, { size:8.5, align:'right', color:MUTE });
+    y += 11; rule(y-2.6, [238,238,238]);
   });
-  ensure(8); txt('Total in', L, y+1, { size:9, bold:true }); txt(_mrMoney(rep.inTotal), R, y+1, { size:9, bold:true, align:'right' }); y += 7;
+  y += 2;
+  txt('Next page: every entry, the carpool pockets, pocket-by-pocket reconciliation, moves and the Cash Flow cross-check.', L, y, { size:7, color:MUTE });
+  newPage();
 
   function detail(rows, sign, col){
     rows.forEach(function(r){
@@ -3212,15 +3249,6 @@ function _mrBuildPdf(rep){
   detail(rep.inRows, '+', GREEN);
 
   // ── money out
-  section('Money out, by type');
-  Object.keys(rep.outBy).sort(function(a,b){ return rep.outBy[b].amt - rep.outBy[a].amt; }).forEach(function(k){
-    ensure(7);
-    txt(k+'  ('+rep.outBy[k].n+')', L, y, { size:9 });
-    txt(_mrMoney(rep.outBy[k].amt), R, y, { size:9, align:'right' });
-    y += 6; rule(y-3.6);
-  });
-  if(!Object.keys(rep.outBy).length){ txt('Nothing spent this month.', L, y, { size:9, color:MUTE }); y += 6; }
-  ensure(8); txt('Total out', L, y+1, { size:9, bold:true }); txt(_mrMoney(rep.outTotal), R, y+1, { size:9, bold:true, align:'right' }); y += 7;
   section('Money out, every entry');
   detail(rep.outRows, '-', RED);
 
