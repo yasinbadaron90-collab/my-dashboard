@@ -116,7 +116,7 @@ function _renderOdinTabSnapshot(mk){
   // number on the dashboard so it goes first.
   try{
     var bb = (typeof loadReconBalances === 'function') ? loadReconBalances() : {};
-    var bbTotal = (Number(bb.fnb)||0) + (Number(bb.tyme)||0);
+    var bbTotal = (Number(bb.fnb)||0) + (Number(bb.tyme)||0) + (Number(bb.absa)||0);
     tiles.push({
       label: 'Bank Balance',
       value: bbTotal > 0 ? fmtR(bbTotal) : '— set in Cash Flow',

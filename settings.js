@@ -14,7 +14,9 @@ function saveReconBalances(){
   var tyme = parseFloat(document.getElementById('reconTyme').value)||0;
   var cashEl = document.getElementById('reconCash');
   var cash = cashEl ? (parseFloat(cashEl.value)||0) : 0;
-  var data = { fnb:fnb, tyme:tyme, cash:cash, updated: new Date().toISOString() };
+  var absaEl = document.getElementById('reconAbsa');
+  var absa = absaEl ? (parseFloat(absaEl.value)||0) : (Number(loadReconBalances().absa)||0);   // Absa: keep the saved value when the box isn't on screen
+  var data = { fnb:fnb, tyme:tyme, cash:cash, absa:absa, updated: new Date().toISOString() };
   lsSet(RECON_KEY, JSON.stringify(data));
   updateReconTotal();
   // Show quick toast
@@ -27,7 +29,9 @@ function updateReconTotal(){
   var tyme = parseFloat(document.getElementById('reconTyme')&&document.getElementById('reconTyme').value)||0;
   var cashEl = document.getElementById('reconCash');
   var cash = cashEl ? (parseFloat(cashEl.value)||0) : 0;
-  var total = fnb + tyme + cash;
+  var absaEl2 = document.getElementById('reconAbsa');
+  var absa = absaEl2 ? (parseFloat(absaEl2.value)||0) : (Number(loadReconBalances().absa)||0);
+  var total = fnb + tyme + cash + absa;
   var el = document.getElementById('reconTotal');
   if(el) el.textContent = fmtR(total);
   // Live-update the Bank Balance card at the top so the user sees the
@@ -57,6 +61,8 @@ function renderReconPanel(){
   if(fnbEl  && saved.fnb  !== undefined) fnbEl.value  = saved.fnb;
   if(tymeEl && saved.tyme !== undefined) tymeEl.value = saved.tyme;
   if(cashEl && saved.cash !== undefined) cashEl.value = saved.cash;
+  var absaElR = document.getElementById('reconAbsa');
+  if(absaElR && saved.absa !== undefined) absaElR.value = saved.absa;
 
   // Last updated
   var lastEl = document.getElementById('reconLastUpdated');
@@ -143,7 +149,7 @@ function renderReconPanel(){
 function _entryBank(e){
   if(!e) return null;
   if(e.destBank) return e.destBank;
-  if(['FNB','TymeBank','Cash'].indexOf(e.account) > -1) return e.account;
+  if(['FNB','TymeBank','Cash','Absa'].indexOf(e.account) > -1) return e.account;
   return null;
 }
 
@@ -168,7 +174,7 @@ function _entryBank(e){
 
 function _adjustBaselineForBank(bank, delta){
   // delta is positive for income, negative for expense/savings-allocation
-  var key = (bank === 'FNB') ? 'fnb' : (bank === 'TymeBank') ? 'tyme' : (bank === 'Cash') ? 'cash' : null;
+  var key = (bank === 'FNB') ? 'fnb' : (bank === 'TymeBank') ? 'tyme' : (bank === 'Cash') ? 'cash' : (bank === 'Absa') ? 'absa' : null;
   if(!key) return;
   var saved = (typeof loadReconBalances === 'function') ? loadReconBalances() : {};
   // v149c: round to cents at the write site. Hundreds of doorway pairs
@@ -182,7 +188,7 @@ function _adjustBaselineForBank(bank, delta){
   saved.updated = new Date().toISOString();
   if(typeof lsSet === 'function') lsSet(RECON_KEY, JSON.stringify(saved));
   // Reflect on screen if the inputs are visible.
-  var inp = document.getElementById('recon' + (key === 'fnb' ? 'FNB' : key === 'tyme' ? 'Tyme' : 'Cash'));
+  var inp = document.getElementById('recon' + (key === 'fnb' ? 'FNB' : key === 'tyme' ? 'Tyme' : key === 'absa' ? 'Absa' : 'Cash'));
   if(inp) inp.value = saved[key];
   try { renderBankBalanceCard(); } catch(e){}
 }
@@ -196,6 +202,7 @@ function renderBankBalanceCard(){
   var fnbBalEl  = document.getElementById('cfBalFNB');
   var tymeBalEl = document.getElementById('cfBalTyme');
   var cashBalEl = document.getElementById('cfBalCash');
+  var absaBalEl = document.getElementById('cfBalAbsa');
   if(!amtEl) return;
 
   // Read whichever is most up-to-date: live input field (in-flight edit) or
@@ -208,15 +215,18 @@ function renderBankBalanceCard(){
   var fnb  = (fnbInp  && fnbInp.value  !== '') ? (parseFloat(fnbInp.value)  || 0) : (saved.fnb  || 0);
   var tyme = (tymeInp && tymeInp.value !== '') ? (parseFloat(tymeInp.value) || 0) : (saved.tyme || 0);
   var cash = (cashInp && cashInp.value !== '') ? (parseFloat(cashInp.value) || 0) : (saved.cash || 0);
-  var total = fnb + tyme + cash;
+  var absaInp = document.getElementById('reconAbsa');
+  var absa = (absaInp && absaInp.value !== '') ? (parseFloat(absaInp.value) || 0) : (saved.absa || 0);
+  var total = fnb + tyme + cash + absa;
 
   amtEl.textContent = fmtR(total);
   if(fnbBalEl)  fnbBalEl.textContent  = fmtR(fnb);
   if(tymeBalEl) tymeBalEl.textContent = fmtR(tyme);
   if(cashBalEl) cashBalEl.textContent = fmtR(cash);
-  if(brkEl) brkEl.textContent = 'FNB: '+fmtR(fnb)+' · Tyme: '+fmtR(tyme)+' · Cash: '+fmtR(cash);
+  if(absaBalEl) absaBalEl.textContent = fmtR(absa);
+  if(brkEl) brkEl.textContent = 'FNB: '+fmtR(fnb)+' · Tyme: '+fmtR(tyme)+' · Cash: '+fmtR(cash)+' · Absa: '+fmtR(absa);
 
-  amtEl.style.color = (total <= 0 && fnb <= 0 && tyme <= 0 && cash <= 0) ? '#3a6060' : '#9be0e0';
+  amtEl.style.color = (total <= 0 && fnb <= 0 && tyme <= 0 && cash <= 0 && absa <= 0) ? '#3a6060' : '#9be0e0';
 }
 
 // v152n: Savings Allocations list and Account Balances panel start folded; tap the header to open.
@@ -454,6 +464,7 @@ function _bankBadge(bank){
   if(bank === 'FNB')      return '<span style="color:#4a9aff;background:#0a0f1a;border:1px solid #4a7aaa;border-radius:6px;padding:1px 6px;letter-spacing:1px;">🏛 FNB</span>';
   if(bank === 'TymeBank') return '<span style="color:#f2a830;background:#1a0f00;border:1px solid #aa8a00;border-radius:6px;padding:1px 6px;letter-spacing:1px;">🏦 Tyme</span>';
   if(bank === 'Cash')     return '<span style="color:var(--accent);background:#0d1a00;border:1px solid #3a5a00;border-radius:6px;padding:1px 6px;letter-spacing:1px;">💵 Cash</span>';
+  if(bank === 'Absa')     return '<span style="color:#ff5a6e;background:#1a0a0d;border:1px solid #aa3344;border-radius:6px;padding:1px 6px;letter-spacing:1px;">🏦 Absa</span>';
   return '';
 }
 
@@ -874,7 +885,7 @@ function confirmRebuildBalances(){
   var tyme = parseFloat(document.getElementById('rebuildTyme').value) || 0;
   var cash = parseFloat(document.getElementById('rebuildCash').value) || 0;
   lsSet(RECON_KEY, JSON.stringify({
-    fnb: fnb, tyme: tyme, cash: cash,
+    fnb: fnb, tyme: tyme, cash: cash, absa: Number(loadReconBalances().absa) || 0,
     updated: new Date().toISOString()
   }));
   // Mirror into the inputs on the main page so the user sees the new values.

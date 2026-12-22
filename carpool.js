@@ -735,6 +735,7 @@ function setCarTxnBank(bank, btn){
   var fnbBtn  = document.getElementById('carTxnBankFNB');
   var tymeBtn = document.getElementById('carTxnBankTyme');
   var cashBtn = document.getElementById('carTxnBankCash');
+  var absaBtn = document.getElementById('carTxnBankAbsa');
   if(fnbBtn){  fnbBtn.style.borderColor  = bank==='FNB'     ? '#4a7aaa' : 'var(--border)';
                fnbBtn.style.background   = bank==='FNB'     ? '#0a0f1a' : 'none';
                fnbBtn.style.color        = bank==='FNB'     ? '#4a9aff' : 'var(--muted)'; }
@@ -744,6 +745,9 @@ function setCarTxnBank(bank, btn){
   if(cashBtn){ cashBtn.style.borderColor = bank==='Cash'    ? '#3a5a00' : 'var(--border)';
                cashBtn.style.background  = bank==='Cash'    ? '#0d1a00' : 'none';
                cashBtn.style.color       = bank==='Cash'    ? '#c8f230' : 'var(--muted)'; }
+  if(absaBtn){ absaBtn.style.borderColor = bank==='Absa'    ? '#aa3344' : 'var(--border)';
+               absaBtn.style.background  = bank==='Absa'    ? '#1a0a0d' : 'none';
+               absaBtn.style.color       = bank==='Absa'    ? '#ff5a6e' : 'var(--muted)'; }
 }
 
 function confirmCarTxn() {
@@ -1428,6 +1432,7 @@ function confirmPayDest(){
   if(rawBank.toLowerCase() === 'tymebank') destBank = 'TymeBank';
   else if(rawBank.toLowerCase() === 'fnb') destBank = 'FNB';
   else if(rawBank.toLowerCase() === 'cash') destBank = 'Cash';
+  else if(rawBank.toLowerCase() === 'absa') destBank = 'Absa';
   var nowISO = new Date().toISOString();
 
   // 1. Mark carpool trips as paid in the current statement range
@@ -3327,7 +3332,7 @@ function _mrBuildPdf(rep){
   }
   try {
     var rb = (typeof reconBalances !== 'undefined') ? reconBalances : null;
-    if(rb && (rb.fnb||rb.tyme||rb.cash)){ txt('Note: an Available Cash baseline exists and is not part of this pocket report.', L, y+1, { size:7, color:MUTE }); y += 5; }
+    if(rb && (rb.fnb||rb.tyme||rb.cash||rb.absa)){ txt('Note: an Available Cash baseline exists and is not part of this pocket report.', L, y+1, { size:7, color:MUTE }); y += 5; }
   } catch(e){}
 
   // ── footer on every page

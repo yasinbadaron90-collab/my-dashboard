@@ -240,7 +240,7 @@ function _odinBuildContext(){
   try{
     var recon = JSON.parse(lsGet('yb_recon_balances_v1')||'{}');
     ctx.push('\n--- BANK BASELINES (pocket-first model — normally R0) ---');
-    ctx.push('FNB: R'+(recon.fnb||0)+', TymeBank: R'+(recon.tyme||0)+', Cash: R'+(recon.cash||0));
+    ctx.push('FNB: R'+(recon.fnb||0)+', TymeBank: R'+(recon.tyme||0)+', Cash: R'+(recon.cash||0)+', Absa: R'+(recon.absa||0));
     ctx.push('Pockets = source of truth. Banks = doorways only.');
   }catch(e){}
 

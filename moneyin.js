@@ -136,7 +136,7 @@ function closeMoneyIn(){
 // ── Source bank picker ──────────────────────────────────────────────
 function _miSetSourceBank(bank){
   _miState.sourceBank = bank;
-  ['FNB','TymeBank','Cash'].forEach(function(b){
+  ['FNB','TymeBank','Cash','Absa'].forEach(function(b){
     var el = document.getElementById('miBank_'+b.replace(/[^A-Za-z]/g,''));
     if(!el) return;
     if(b === bank){

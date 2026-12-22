@@ -979,7 +979,7 @@ function confirmRepay(){
   // 5. Bank doorway (+amount in, -amount out → net 0)
   if(typeof window._adjustBaselineForBank === 'function'){
     var _bankBefore = (typeof loadReconBalances === 'function') ? loadReconBalances() : {};
-    var _kBefore = (bank==='FNB')?'fnb':(bank==='TymeBank')?'tyme':(bank==='Cash')?'cash':null;
+    var _kBefore = (bank==='FNB')?'fnb':(bank==='TymeBank')?'tyme':(bank==='Cash')?'cash':(bank==='Absa')?'absa':null;
     var _vBefore = _kBefore ? Number(_bankBefore[_kBefore]||0) : null;
     window._adjustBaselineForBank(bank, amount);    // doorway IN
     window._adjustBaselineForBank(bank, -amount);   // doorway OUT
@@ -1189,7 +1189,7 @@ window._repaymentReverse = function(repayId, opts){
   // expected, surface a visible warning so Yasin can use Settings → 0 to
   // recalibrate before more state changes pile on.
   if(rec.bank && _diagBefore.bankRecon && _diagAfter.bankRecon){
-    var key = (rec.bank === 'FNB') ? 'fnb' : (rec.bank === 'TymeBank') ? 'tyme' : (rec.bank === 'Cash') ? 'cash' : null;
+    var key = (rec.bank === 'FNB') ? 'fnb' : (rec.bank === 'TymeBank') ? 'tyme' : (rec.bank === 'Cash') ? 'cash' : (rec.bank === 'Absa') ? 'absa' : null;
     if(key){
       var before = Number(_diagBefore.bankRecon[key]||0);
       var after  = Number(_diagAfter.bankRecon[key]||0);

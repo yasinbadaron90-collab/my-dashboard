@@ -477,7 +477,7 @@ function _showUpdateToast(worker){
         <div style="font-size:11px;color:#3a6060;letter-spacing:1px;">live · adjusts as you log</div>
       </div>
       <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:34px;line-height:1;color:#9be0e0;margin-bottom:12px;" id="cfBankBalanceAmt">R0</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;">
         <div style="text-align:center;background:#0a0f1a;border:1px solid #1a2a4a;border-radius:6px;padding:7px 4px;">
           <div style="font-size:11px;color:#4a7aaa;letter-spacing:1px;margin-bottom:2px;">🏛 FNB</div>
           <div style="color:#4a9aff;font-weight:700;font-family:Syne,sans-serif;font-size:13px;" id="cfBalFNB">R0</div>
@@ -489,6 +489,10 @@ function _showUpdateToast(worker){
         <div style="text-align:center;background:#0d1a00;border:1px solid #1a3a00;border-radius:6px;padding:7px 4px;">
           <div style="font-size:11px;color:#5a8800;letter-spacing:1px;margin-bottom:2px;">💵 CASH</div>
           <div style="color:var(--accent);font-weight:700;font-family:Syne,sans-serif;font-size:13px;" id="cfBalCash">R0</div>
+        </div>
+        <div style="text-align:center;background:#1a0a0d;border:1px solid #4a1a22;border-radius:6px;padding:7px 4px;">
+          <div style="font-size:11px;color:#aa3344;letter-spacing:1px;margin-bottom:2px;">🏦 ABSA</div>
+          <div style="color:#ff5a6e;font-weight:700;font-family:Syne,sans-serif;font-size:12px;white-space:nowrap;" id="cfBalAbsa">R0</div>
         </div>
       </div>
       <!-- Legacy: kept for backwards compat with code that reads it directly -->
@@ -585,6 +589,7 @@ function _showUpdateToast(worker){
         <button type="button" id="cfBankFNB" onclick="setCfBank('FNB',this)" style="flex:1;padding:10px 4px;border-radius:6px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1.5px;cursor:pointer;border:1px solid #4a7aaa;background:#0a0f1a;color:#4a9aff;">🏛 FNB</button>
         <button type="button" id="cfBankTyme" onclick="setCfBank('TymeBank',this)" style="flex:1;padding:10px 4px;border-radius:6px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1.5px;cursor:pointer;border:1px solid var(--border);background:none;color:var(--muted);">🏦 Tyme</button>
         <button type="button" id="cfBankCash" onclick="setCfBank('Cash',this)" style="flex:1;padding:10px 4px;border-radius:6px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1.5px;cursor:pointer;border:1px solid var(--border);background:none;color:var(--muted);">💵 Cash</button>
+        <button type="button" id="cfBankAbsa" onclick="setCfBank('Absa',this)" style="flex:1;padding:10px 4px;border-radius:6px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1.5px;cursor:pointer;border:1px solid var(--border);background:none;color:var(--muted);">🏦 Absa</button>
       </div>
     </div>
     <div class="field">
@@ -1252,6 +1257,7 @@ function _showUpdateToast(worker){
         <button type="button" id="carTxnBankFNB" onclick="setCarTxnBank('FNB',this)" style="flex:1;padding:10px 4px;border-radius:6px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1.5px;cursor:pointer;border:1px solid #4a7aaa;background:#0a0f1a;color:#4a9aff;">🏛 FNB</button>
         <button type="button" id="carTxnBankTyme" onclick="setCarTxnBank('TymeBank',this)" style="flex:1;padding:10px 4px;border-radius:6px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1.5px;cursor:pointer;border:1px solid var(--border);background:none;color:var(--muted);">🏦 Tyme</button>
         <button type="button" id="carTxnBankCash" onclick="setCarTxnBank('Cash',this)" style="flex:1;padding:10px 4px;border-radius:6px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1.5px;cursor:pointer;border:1px solid var(--border);background:none;color:var(--muted);">💵 Cash</button>
+        <button type="button" id="carTxnBankAbsa" onclick="setCarTxnBank('Absa',this)" style="flex:1;padding:10px 4px;border-radius:6px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1.5px;cursor:pointer;border:1px solid var(--border);background:none;color:var(--muted);">🏦 Absa</button>
       </div>
       <input type="hidden" id="carTxnBank" value="FNB"/>
     </div>
@@ -1533,6 +1539,7 @@ function _showUpdateToast(worker){
         <option value="FNB">🏦 FNB Account</option>
         <option value="TymeBank">🏦 TymeBank Account</option>
         <option value="Cash">💵 Cash</option>
+        <option value="Absa">🏦 Absa Account</option>
       </select>
       <div id="borrowFeeHint" style="display:none;font-size:11px;color:#a78bfa;margin-top:6px;letter-spacing:.5px;"></div>
     </div>
@@ -1637,6 +1644,7 @@ function _showUpdateToast(worker){
         <option value="FNB">🏦 FNB Account</option>
         <option value="TymeBank">🏦 TymeBank Account</option>
         <option value="Cash">💵 Cash</option>
+        <option value="Absa">🏦 Absa Account</option>
       </select>
     </div>
     <div class="field"><label>Note (optional)</label><input type="text" id="extBorrowNote" placeholder="e.g. For groceries"/></div>
@@ -1669,6 +1677,7 @@ function _showUpdateToast(worker){
         <option value="FNB">🏦 FNB Account</option>
         <option value="TymeBank">🏦 TymeBank Account</option>
         <option value="Cash">💵 Cash</option>
+        <option value="Absa">🏦 Absa Account</option>
       </select>
     </div>
     <div class="field"><label>Note (optional)</label><input type="text" id="addMoreBorrowNote" placeholder="e.g. Extra for transport"/></div>
@@ -1768,6 +1777,7 @@ function _showUpdateToast(worker){
         <option value="TymeBank">🏦 TymeBank</option>
         <option value="FNB">🏦 FNB</option>
         <option value="Cash">💲 Cash</option>
+        <option value="Absa">🏦 Absa</option>
       </select>
     </div>
     <div class="field">
@@ -1819,6 +1829,7 @@ function _showUpdateToast(worker){
         <option value="TymeBank">🏦 TymeBank</option>
         <option value="FNB">🏦 FNB</option>
         <option value="Cash">💲 Cash</option>
+        <option value="Absa">🏦 Absa</option>
       </select>
     </div>
     <div class="field">
@@ -2679,6 +2690,8 @@ function _showUpdateToast(worker){
                 style="flex:1;padding:9px;border-radius:5px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;background:#0d0d0d;border:1px solid #2a2a2a;color:#888;cursor:pointer;">TymeBank</button>
         <button type="button" id="miBank_Cash" onclick="_miSetSourceBank('Cash')"
                 style="flex:1;padding:9px;border-radius:5px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;background:#0d0d0d;border:1px solid #2a2a2a;color:#888;cursor:pointer;">Cash</button>
+        <button type="button" id="miBank_Absa" onclick="_miSetSourceBank('Absa')"
+                style="flex:1;padding:9px;border-radius:5px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;background:#0d0d0d;border:1px solid #2a2a2a;color:#888;cursor:pointer;">Absa</button>
       </div>
     </div>
 
@@ -2762,13 +2775,15 @@ function _showUpdateToast(worker){
     <!-- Bank doorway picker -->
     <div class="field">
       <label>Via bank doorway</label>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:5px;">
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;">
         <button type="button" id="spDoor_FNB" onclick="_spSetDoorway('FNB')"
                 style="padding:9px 4px;border-radius:5px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.5px;background:#0d0d0d;border:1px solid #2a2a2a;color:#888;cursor:pointer;">🏦 FNB</button>
         <button type="button" id="spDoor_TymeBank" onclick="_spSetDoorway('TymeBank')"
                 style="padding:9px 4px;border-radius:5px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.5px;background:#0d0d0d;border:1px solid #2a2a2a;color:#888;cursor:pointer;">🏦 Tyme</button>
         <button type="button" id="spDoor_Cash" onclick="_spSetDoorway('Cash')"
                 style="padding:9px 4px;border-radius:5px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.5px;background:#0d0d0d;border:1px solid #2a2a2a;color:#888;cursor:pointer;">💵 Cash</button>
+        <button type="button" id="spDoor_Absa" onclick="_spSetDoorway('Absa')"
+                style="padding:9px 4px;border-radius:5px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.5px;background:#0d0d0d;border:1px solid #2a2a2a;color:#888;cursor:pointer;">🏦 Absa</button>
         <button type="button" id="spDoor_DIRECT" onclick="_spSetDoorway('DIRECT')"
                 style="padding:9px 4px;border-radius:5px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.5px;background:#1a2e00;border:1px solid var(--accent);color:var(--accent);cursor:pointer;">— Direct</button>
       </div>
@@ -3202,6 +3217,7 @@ function _showUpdateToast(worker){
         <option value="Cash">Cash</option>
         <option value="FNB">FNB</option>
         <option value="TymeBank">TymeBank</option>
+        <option value="Absa">Absa</option>
       </select>
     </div>
     <!-- Destination options -->

@@ -1224,7 +1224,7 @@ function removeFromCF(cfId){
   if(_removed && typeof window._adjustBaselineForBank === 'function'
      && !(typeof cfIsSavingsAlloc==='function' && cfIsSavingsAlloc(_removed))){
     var _b = _removed.destBank
-      || (['FNB','TymeBank','Cash'].indexOf(_removed.account)>-1 ? _removed.account : null);
+      || (['FNB','TymeBank','Cash','Absa'].indexOf(_removed.account)>-1 ? _removed.account : null);
     if(_b){
       var _t = _removed._cfType || (_removed._sec==='income' ? 'income' : 'expense');
       var _d = (_t==='income') ? Number(_removed.amount||0) : -Number(_removed.amount||0);
