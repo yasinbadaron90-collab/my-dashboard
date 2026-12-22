@@ -112,6 +112,19 @@ function planRoutedInCycle(card, cyc){
         var sp = (r.splits||[]).find(function(x){ return x.fundId === card.pocketId; });
         return s + (sp ? (Number(sp.amount)||0) : 0);
       }, 0);
+    // v155e: the Wife monthly card also counts what was paid to her straight from salary this cycle
+    // (house + subscriptions + loan, the bank part of each Money In). It never passes through her pocket.
+    var fromDirect = 0;
+    try {
+      var _pl = (typeof loadPlan === 'function') ? loadPlan() : null;
+      if(_pl && _pl.wifePocketId && card && card.pocketId === _pl.wifePocketId){
+        mi.forEach(function(r){
+          if(!planInCycle(r.date, cyc)) return;
+          fromDirect += Number(r.house) || 0;
+          (r.subs||[]).forEach(function(x){ fromDirect += (x.bank != null ? Number(x.bank) : Number(x.amount)) || 0; });
+        });
+      }
+    } catch(e){ fromDirect = 0; }
     // v151s: money moved INTO this pocket from another pocket/bank this cycle also counts.
     // v152o: "top-ups that were then spent are not savings" is now done by matching, not by
     // date. Every spend/move-out this cycle uses up the MOST RECENT counted top-ups first
@@ -158,7 +171,7 @@ function planRoutedInCycle(card, cyc){
     // safety: never report more kept than the pocket actually holds
     if(hasDeps && card.pocketId !== 'mm48mhq') pool = Math.min(pool, Math.max(0, fundTotal(fd)));
     var fromMove = pool, fromRep = 0;
-    return Math.round((fromCp + fromIn + fromMove + fromRep) * 100) / 100;
+    return Math.round((fromCp + fromIn + fromDirect + fromMove + fromRep) * 100) / 100;
   } catch(e){ return 0; }
 }
 
