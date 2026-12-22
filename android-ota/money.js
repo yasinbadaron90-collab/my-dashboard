@@ -389,7 +389,7 @@ function logBorrowToCashflow(personName, amount, date, account, tag, lendId){
     var mk = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
     if(!data[mk]) data[mk] = { income:[], expenses:[] };
     if(!data[mk].expenses) data[mk].expenses = [];
-    var acctLabel = account === 'TymeBank' ? 'TymeBank' : (account === 'Cash' ? 'Cash' : 'FNB');
+    var acctLabel = account === 'TymeBank' ? 'TymeBank' : (account === 'Cash' ? 'Cash' : (account === 'Absa' ? 'Absa' : 'FNB'));
     var tagLabel  = tag === 'carpool' ? '🚗 Carpool' : '👤 Personal';
     var cfEntryId = uid();
     var row = {
@@ -820,7 +820,7 @@ function confirmExternalRepay(){
   // 5. Bank doorway (+amount in, -amount out → net 0)
   if(typeof window._adjustBaselineForBank === 'function'){
     var _bankBefore = (typeof loadReconBalances === 'function') ? loadReconBalances() : {};
-    var _kBefore = (bank==='FNB')?'fnb':(bank==='TymeBank')?'tyme':(bank==='Cash')?'cash':null;
+    var _kBefore = (bank==='FNB')?'fnb':(bank==='TymeBank')?'tyme':(bank==='Cash')?'cash':(bank==='Absa')?'absa':null;
     var _vBefore = _kBefore ? Number(_bankBefore[_kBefore]||0) : null;
     window._adjustBaselineForBank(bank, amount);    // doorway IN
     window._adjustBaselineForBank(bank, -amount);   // doorway OUT
@@ -1056,7 +1056,7 @@ function confirmPayDebt(){
     // derive a sensible destBank from the pocket's own name rather than
     // add a new UI field or leave it blank. Matches the app's 3-doorway
     // system (FNB / TymeBank / Cash) used everywhere else.
-    var _pdBank = /tyme/i.test(pocket.name) ? 'TymeBank' : /cash/i.test(pocket.name) ? 'Cash' : 'FNB';
+    var _pdBank = /tyme/i.test(pocket.name) ? 'TymeBank' : /cash/i.test(pocket.name) ? 'Cash' : /absa/i.test(pocket.name) ? 'Absa' : 'FNB';
     postToCF({
       label: '↑ Paid ' + personName + (note ? ' · ' + note : ''),
       amount: amount,
@@ -1832,6 +1832,7 @@ function openIOwePayBack(store, key, entryId){
     +       '<option value="TymeBank">TymeBank</option>'
     +       '<option value="FNB">FNB</option>'
     +       '<option value="Cash">Cash</option>'
+    +       '<option value="Absa">Absa</option>'
     +       '<option value="Other">Other</option>'
     +     '</select>'
     +   '</div>'
@@ -2091,7 +2092,7 @@ function updateLinkedCFEntry(cfId, newAmount, newDate, personName){
     // direction: expense => negative effect. delta in effect = -(new-old).
     if(typeof window._adjustBaselineForBank === 'function'){
       var bank = found.destBank
-        || (['FNB','TymeBank','Cash'].indexOf(found.account) > -1 ? found.account : null);
+        || (['FNB','TymeBank','Cash','Absa'].indexOf(found.account) > -1 ? found.account : null);
       if(bank){
         var effectOld = -oldAmount;       // expense reduced the bank by oldAmount
         var effectNew = -newAmt;          // expense should reduce by newAmt

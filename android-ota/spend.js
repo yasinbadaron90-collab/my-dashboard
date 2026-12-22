@@ -40,7 +40,7 @@ var _spState = {
   label: '',
   date: '',
   pocketId: null,
-  doorway: 'DIRECT',   // 'FNB' | 'TymeBank' | 'Cash' | 'DIRECT'
+  doorway: 'DIRECT',   // 'FNB' | 'TymeBank' | 'Cash' | 'Absa' | 'DIRECT'
   category: null       // 'Food' | 'Fuel' | 'Kids' | 'Car' | 'Personal' | 'Home' | 'School' | 'Social' | 'Other'
 };
 
@@ -202,7 +202,7 @@ function _spPickPocket(fundId){
 // ── Doorway picker (FNB / TymeBank / Cash / Direct) ────────────────────
 function _spSetDoorway(d){
   _spState.doorway = d;
-  ['FNB','TymeBank','Cash','DIRECT'].forEach(function(b){
+  ['FNB','TymeBank','Cash','Absa','DIRECT'].forEach(function(b){
     var btn = document.getElementById('spDoor_' + b);
     if(!btn) return;
     var on = (b === d);

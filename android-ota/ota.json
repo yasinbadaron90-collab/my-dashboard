@@ -1,6 +1,6 @@
 {
- "ver": "v155c",
- "seq": 19,
+ "ver": "v155d",
+ "seq": 20,
  "minBinary": 18,
  "files": {
   "advisories.js": {
@@ -12,32 +12,32 @@
    "size": 62699
   },
   "audit.js": {
-   "sha": "ae773ab335bf9c6378f3a622fc20a6e235e3396d551a59f35b92dd47aabf9a02",
-   "size": 66000
+   "sha": "bfd267961fa5d58b0dca542ee0a05f0f7692c85a70641c542a54d03242d2689a",
+   "size": 66007
   },
   "bankfeed.js": {
    "sha": "3c50fa5b418e5e1919206c12bc16b53a8932318af1038dfb0560d648fa58af84",
    "size": 27684
   },
   "borrow.js": {
-   "sha": "bf73f76335232b2ce1705386adb8ed51ac5800ae121f06f475b5580b1d14fa7b",
-   "size": 70326
+   "sha": "0f2634560ae1d7476000d56f6bb1c7738e133b8789976ee187d3449aebacadbd",
+   "size": 70382
   },
   "calc.js": {
    "sha": "aa391fe3facbaf7893b94006141f6ec24853b138d2d817fb23f5fc11f51ab036",
    "size": 9620
   },
   "carpool.js": {
-   "sha": "9725d5ea12e1005df47d0535f930ef875e53f57339fb03248d225ad298cd3c2c",
-   "size": 196029
+   "sha": "8b575c5fd2fa139c2c53d99e45b6af5fc1fc9da9834683eca7c7a0355c110131",
+   "size": 196425
   },
   "cars.js": {
    "sha": "de071ddf4a7a044d23204f6a47c3095642635e5001505a854a5973d4c7aa6f48",
    "size": 77947
   },
   "cashflow.js": {
-   "sha": "3b4467ff413c9057b0418e79166b7adf69839d84fa0bb1b42a1de527a9c1326b",
-   "size": 83708
+   "sha": "494554bcc285dc7aa1a5bca33dc5a74ecd1f353da57fd4a94e0081d8f9429644",
+   "size": 84141
   },
   "chart.umd.min.js": {
    "sha": "74401d738dd3e03ee5dfb3b6841210fe2c4ead8a960c4011ca4ba0b78a9fd8f3",
@@ -76,8 +76,8 @@
    "size": 4690
   },
   "index.html": {
-   "sha": "9f07a18cf075c3a6b76a96fec89a7b7214f73969e1c682efdd0f100eb8f5f4af",
-   "size": 237824
+   "sha": "a3600cde790fb8e6d893dabe617e3010ab63bea10b7f9deb55254b1713f92a4a",
+   "size": 239705
   },
   "info.js": {
    "sha": "22dd1adadb2d5e7b61769e6d9c065b4dde4b05d934f0ef15016e03eee3774c8c",
@@ -100,19 +100,19 @@
    "size": 1063
   },
   "money.js": {
-   "sha": "f51c71f2a0036e2f099914a4a6a2ba103b8f953d1bb85ba99d0ed49d245c9756",
-   "size": 105431
+   "sha": "0ef8cb89a7dcf28efcbec40fe7a6efd5ff8fd0c04306eb9c727c3ac0911bb6d2",
+   "size": 105579
   },
   "moneyin.js": {
-   "sha": "53d3730c0e7ad5e201c1858418f540b3d0e2c6ada0b1cc13f89f76b0d8ad9773",
-   "size": 70930
+   "sha": "bfe4a4e32c32cb4791d7cc93e63dacdeae673a997f9cd0cc37a264baab7da1be",
+   "size": 70937
   },
   "move.js": {
    "sha": "4f362280e590ec87677f3005ec0fba1f9d732ff07579dea35177e2311d2e1234",
    "size": 16388
   },
   "native-bridge.js": {
-   "sha": "6bbe02384b31291317d2b089d7bcbc23540d70fe1d6cb3741b23504d5838ac43",
+   "sha": "5022be5c0ab5eb7ed289055656639331165bc903aaf730094381e134c31ad18b",
    "size": 18879
   },
   "odin-scanner.js": {
@@ -120,12 +120,12 @@
    "size": 24226
   },
   "odin.js": {
-   "sha": "b0f5b5c97d01b832832f53ba685cf93eb26f903eb8f02deb54634c005637e643",
-   "size": 22667
+   "sha": "336174b2697adc1189294ea7eaa80d64f9f7791b6325ff99cf1eae56248c60c3",
+   "size": 22690
   },
   "odin_chat.js": {
-   "sha": "d55f8bd44175fed9f8bae79edf3f940d10f6831eda2aafd100a0bad73e52e63d",
-   "size": 36316
+   "sha": "23ed5569bee87237c192e27341af18142ab65a6d414c6437513ed94f2d5055fe",
+   "size": 36344
   },
   "passengers.js": {
    "sha": "2194e922374c8a3a4d0232060f772d84b5aca41b2fd227bf77bc37968163cdf9",
@@ -152,20 +152,20 @@
    "size": 43392
   },
   "savings.js": {
-   "sha": "404389a2810d8793cf742bec2542be58d905767f8b49f9d6eed98b40d681451e",
-   "size": 94561
+   "sha": "ac9fdc04a392cee8b86629ea7721b4d3f6071ad200d1c8919116aad54300c028",
+   "size": 94568
   },
   "school.js": {
    "sha": "6d1c6a1905397da8ecf10d578e073700aee76afea7eadfd90cde2313755891b2",
    "size": 72473
   },
   "settings.js": {
-   "sha": "78184c212c60a131f04e0b14dd05c928c9f5b65dc22ca2c53ca0bddf49d91acd",
-   "size": 53105
+   "sha": "4e9057cd3196cca9634d2414122ecf1225e765fc11edf47645ece88bfd0a2f49",
+   "size": 54198
   },
   "spend.js": {
-   "sha": "7ef4f9266df13e424f0c11509a96dafe984887a1a10583c50a89c3f595a6b78f",
-   "size": 25495
+   "sha": "d0606acf8a4311c6235a1940727a685ca711fc75e741bc963aa306f787ab66d9",
+   "size": 25511
   }
  }
 }

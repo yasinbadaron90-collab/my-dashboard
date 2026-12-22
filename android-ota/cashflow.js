@@ -139,7 +139,7 @@ function buildCFPDF(months, titleLabel){
       var bbData = (typeof loadReconBalances === 'function') ? loadReconBalances() : {};
       var bbFnb  = Number(bbData.fnb)||0;
       var bbTyme = Number(bbData.tyme)||0;
-      var bbTotal = bbFnb + bbTyme;
+      var bbTotal = bbFnb + bbTyme + (Number(bbData.absa)||0);
       var bbAsOf  = bbData.updated ? new Date(bbData.updated).toLocaleDateString('en-ZA') : new Date().toLocaleDateString('en-ZA');
       // Banner background — teal/cyan tint to differentiate from the green-themed monthly totals
       doc.setFillColor(10,30,30);
@@ -154,7 +154,7 @@ function buildCFPDF(months, titleLabel){
       doc.text('R'+bbTotal.toFixed(2), margin+3, y+9);
       // Breakdown — right-aligned
       doc.setTextColor(106,160,160); doc.setFontSize(7); doc.setFont('helvetica','normal');
-      doc.text('FNB: R'+bbFnb.toFixed(2)+'   Tyme: R'+bbTyme.toFixed(2), W-margin-3, y+8, {align:'right'});
+      doc.text('FNB: R'+bbFnb.toFixed(2)+'   Tyme: R'+bbTyme.toFixed(2)+'   Absa: R'+(Number(bbData.absa)||0).toFixed(2), W-margin-3, y+8, {align:'right'});
       y += 18;
     } catch(_bbErr){
       // If recon balances unavailable, skip silently — PDF should still build.
@@ -692,6 +692,7 @@ function setCfBank(bank, btn){
   var fnbBtn  = document.getElementById('cfBankFNB');
   var tymeBtn = document.getElementById('cfBankTyme');
   var cashBtn = document.getElementById('cfBankCash');
+  var absaBtn = document.getElementById('cfBankAbsa');
   // FNB (blue)
   if(fnbBtn){  fnbBtn.style.borderColor  = bank==='FNB'     ? '#4a7aaa' : 'var(--border)';
                fnbBtn.style.background   = bank==='FNB'     ? '#0a0f1a' : 'none';
@@ -704,6 +705,10 @@ function setCfBank(bank, btn){
   if(cashBtn){ cashBtn.style.borderColor = bank==='Cash'    ? '#3a5a00' : 'var(--border)';
                cashBtn.style.background  = bank==='Cash'    ? '#0d1a00' : 'none';
                cashBtn.style.color       = bank==='Cash'    ? '#c8f230' : 'var(--muted)'; }
+  // Absa (red)
+  if(absaBtn){ absaBtn.style.borderColor = bank==='Absa'    ? '#aa3344' : 'var(--border)';
+               absaBtn.style.background  = bank==='Absa'    ? '#1a0a0d' : 'none';
+               absaBtn.style.color       = bank==='Absa'    ? '#ff5a6e' : 'var(--muted)'; }
 }
 
 function setCfRecur(val, btn){
@@ -1052,7 +1057,7 @@ function openCfEntryModal(type, editId){
       if(entry.date) dateInput.value = entry.date;
       // Restore destBank if present (May 2026 redesign); fallback to account
       // which used to store the bank choice for cash-flow entries.
-      var savedBank = entry.destBank || (['FNB','TymeBank','Cash'].indexOf(entry.account)>-1 ? entry.account : 'FNB');
+      var savedBank = entry.destBank || (['FNB','TymeBank','Cash','Absa'].indexOf(entry.account)>-1 ? entry.account : 'FNB');
       document.getElementById('cfEntryBank').value = savedBank;
       setCfBank(savedBank, null);
       const isRec = !!recurring.find(function(e){ return e.id===editId; });
@@ -1137,7 +1142,7 @@ function saveCfEntry(){
     // 1) Reverse the old entry's effect (only on edit, only if it was bank-tagged)
     if(editId && _oldEntry && !cfIsSavingsAlloc(_oldEntry)){
       var _oldBank = _oldEntry.destBank
-        || (['FNB','TymeBank','Cash'].indexOf(_oldEntry.account)>-1 ? _oldEntry.account : null);
+        || (['FNB','TymeBank','Cash','Absa'].indexOf(_oldEntry.account)>-1 ? _oldEntry.account : null);
       if(_oldBank){
         // section here is the NEW section; the old entry's direction is
         // whatever it was. Infer from its presence: if it was income it
@@ -1638,7 +1643,7 @@ function deleteCfEntry(id, type){
   // the edit-side reversal. Savings-allocation / auto entries excluded.
   if(entry && typeof window._adjustBaselineForBank === 'function' && !cfIsSavingsAlloc(entry)){
     var _delBank = entry.destBank
-      || (['FNB','TymeBank','Cash'].indexOf(entry.account)>-1 ? entry.account : null);
+      || (['FNB','TymeBank','Cash','Absa'].indexOf(entry.account)>-1 ? entry.account : null);
     if(_delBank){
       var _delType = entry._cfType || type;
       var _delDelta = (_delType === 'income') ? Number(entry.amount||0) : -Number(entry.amount||0);
