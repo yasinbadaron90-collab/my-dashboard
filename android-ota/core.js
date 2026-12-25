@@ -60,8 +60,7 @@ function lsGet(key, fallback){
 // notes, labels, AI replies. Escapes all five HTML-special characters so
 // it's safe both between tags AND inside attribute values (title="",
 // value=""). null/undefined become ''; numbers (including 0) are kept.
-// Before v150o there were 9 copies of this across files, and the one that
-// actually won at runtime (odin_chat.js) did not escape quotes.
+// Before v150o there were 9 copies of this across files.
 function escHtml(s){
   return String(s == null ? '' : s)
     .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
@@ -506,19 +505,6 @@ function enterApp(){
     try { if(typeof maybeRunWeeklyAudit === 'function') maybeRunWeeklyAudit(); }
     catch(e){ console.warn('Weekly audit skipped:', e); }
   }, 2500);
-  // First-run wizard — triggered after createFirstAdmin sets the flag.
-  // We fire it after a brief pause so the dashboard has time to render
-  // underneath; the wizard then opens Odin chat with a welcome message.
-  if(lsGet('yb_first_run_pending_wizard') === '1'){
-    lsSet('yb_first_run_pending_wizard', null);
-    setTimeout(function(){
-      try {
-        if(typeof startOdinFirstRunWizard === 'function'){
-          startOdinFirstRunWizard(currentUser);
-        }
-      } catch(e){ console.warn('First-run wizard failed:', e); }
-    }, 1200);
-  }
 }
 
 function logout(){
@@ -570,15 +556,14 @@ var MORE_TILES = [
   ['instalments','💳','Instalments','What is still owed'],
   ['routine','🔁','Routine','Recurring tasks'],
   ['school','🎓','School','Dates and results'],
-  ['prayer','🕌','Prayer','Prayer tracker'],
-  ['odinchat','🧠','Odin chat','Ask about your money']
+  ['prayer','🕌','Prayer','Prayer tracker']
 ];
 function _moreEsc(t){ return String(t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function _moreTools(){
   var out = [];
   document.querySelectorAll('#hbgDrawer .hbg-item, #hbgDrawer .theme-toggle').forEach(function(el){
     var oc = el.getAttribute('onclick') || '';
-    if(/goToTab\(|switchTab\(|openAIAssistant\(/.test(oc)) return;
+    if(/goToTab\(|switchTab\(/.test(oc)) return;
     if(el.style.display === 'none') return;
     var ic = el.querySelector('.hbg-icon');
     var label;
@@ -610,7 +595,6 @@ function renderMorePage(){
   box.querySelectorAll('.more-tile').forEach(function(b){
     b.addEventListener('click', function(){
       var tab = b.getAttribute('data-tab');
-      if(tab === 'odinchat'){ if(typeof openAIAssistant === 'function') openAIAssistant(); return; }
       goToTab(tab);
     });
   });

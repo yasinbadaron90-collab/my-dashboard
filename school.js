@@ -1129,25 +1129,6 @@ function _renderSubjectCard(sub){
       +'</div>'
     +'</div>';
 }
-
-
-// ============================================================================
-//  ODIN / FIRST-RUN HELPERS — unchanged
-// ============================================================================
-function askOdinAboutSchool(){
-  try {
-    if(typeof goToTab === 'function') goToTab('odin');
-    setTimeout(function(){
-      if(typeof odinChatAsk === 'function'){
-        odinChatAsk('How do I set up my school tab?');
-      } else if(typeof openOdinChat === 'function'){
-        openOdinChat('How do I set up my school tab?');
-      }
-    }, 250);
-  } catch(e){ console.warn('askOdinAboutSchool failed:', e); }
-}
-
-
 function isSchoolEmpty(){
   try {
     var events = loadSchoolEvents() || [];

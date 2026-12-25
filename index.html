@@ -243,10 +243,6 @@ function _showUpdateToast(worker){
       <button class="hbg-item" onclick="closeDrawer();switchTab('cars',document.getElementById('navCars'));">
         <span class="hbg-icon">🔧</span> Car Service Tracker
       </button>
-      <button class="hbg-item" onclick="closeDrawer();openAIAssistant();" style="position:relative;">
-        <span class="hbg-icon">🧠</span> Odin Chat
-        <span style="position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:11px;letter-spacing:1.5px;background:var(--accent);color:#000;padding:2px 6px;border-radius:20px;font-weight:700;">NEW</span>
-      </button>
     </div>
 
     <div class="hbg-divider"></div>
@@ -460,7 +456,6 @@ function _showUpdateToast(worker){
         <span id="cfMonthLabel" style="font-family:'Syne',sans-serif;font-weight:700;font-size:15px;min-width:120px;text-align:center;color:var(--text);"></span>
         <button onclick="cfChangeMonth(1)" style="background:var(--surface);border:1px solid var(--border);color:var(--muted);border-radius:6px;width:30px;height:30px;cursor:pointer;font-size:14px;">▶</button>
         <button onclick="exportCFMonthReport()" style="padding:6px 12px;background:#1a1a00;border:1px solid #5a5a00;border-radius:6px;color:#f2c830;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1.5px;cursor:pointer;white-space:nowrap;" title="Export this month as PDF">📄 PDF</button>
-        <button onclick="openBankFeed('snap')" style="padding:6px 12px;background:#0d1a00;border:1px solid var(--accent);border-radius:6px;color:var(--accent);font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1.5px;cursor:pointer;white-space:nowrap;" title="Import bank statement">🏦 Bank Feed</button>
       </div>
     </div>
 
@@ -1371,23 +1366,6 @@ function _showUpdateToast(worker){
       <div id="restoreStatus" style="font-size:11px;color:var(--muted);margin-top:8px;min-height:14px;letter-spacing:1px;"></div>
     </div>
 
-    <!-- ANTHROPIC API KEY — used by Bank Feed Companion to read PDFs + photos -->
-    <div style="background:#0a1a0a;border:1px solid #1a3a1a;border-radius:10px;padding:16px 18px;margin-bottom:12px;">
-      <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:12px;">
-        <span style="font-size:22px;line-height:1;">🏦</span>
-        <div>
-          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--accent);margin-bottom:3px;">Bank Feed AI Key</div>
-          <div style="font-size:11px;color:#3a6a1a;line-height:1.6;"><b>Optional.</b> When you're signed in with Google, Odin, Bank Feed and the invoice scanner use the key stored securely on the server — leave this empty and tap Clear. Only paste a key here for a copy of the app that isn't signed in. It stays on this device and is never synced or backed up.</div>
-        </div>
-      </div>
-      <input type="password" id="bfApiKeyInput" placeholder="sk-ant-api03-..." style="width:100%;background:#0d1a0d;border:1px solid #2a4a1a;color:#efefef;font-family:'DM Mono',monospace;font-size:12px;padding:10px 12px;border-radius:6px;outline:none;margin-bottom:8px;"/>
-      <div style="display:flex;gap:8px;">
-        <button onclick="bfSaveApiKey()" style="flex:1;padding:10px;background:#1a2e00;border:1px solid #3a5a00;border-radius:6px;color:var(--accent);font-family:'DM Mono',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;font-weight:700;">💾 Save Key</button>
-        <button onclick="bfClearApiKey()" style="padding:10px 14px;background:none;border:1px solid #2a2a2a;border-radius:6px;color:var(--muted);font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;">Clear</button>
-      </div>
-      <div id="bfApiKeyStatus" style="font-size:11px;color:var(--muted);margin-top:8px;min-height:14px;letter-spacing:1px;"></div>
-    </div>
-
     <!-- FIREBASE CLOUD SYNC -->
     <div style="background:#0a0a1a;border:1px solid #1a1a3a;border-radius:10px;padding:16px 18px;margin-bottom:12px;">
       <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:12px;">
@@ -1690,55 +1668,6 @@ function _showUpdateToast(worker){
     </div>
   </div>
 </div>
-
-<!-- ══ AI ASSISTANT OVERLAY ══ -->
-
-<div id="aiOverlay">
-  <!-- Top bar -->
-  <div class="ai-topbar">
-    <div class="ai-title">
-      <div class="ai-title-icon">🧠</div>
-      <div>
-        <div style="color:var(--accent);line-height:1;font-family:'Syne',sans-serif;font-weight:800;">Odin</div>
-        <div style="font-family:'DM Mono',monospace;font-size:11px;color:#5a8800;letter-spacing:2px;font-weight:400;margin-top:2px;">YOUR FINANCIAL BRAIN</div>
-      </div>
-    </div>
-    <div style="display:flex;gap:8px;align-items:center;">
-      <button onclick="clearAIChat()" style="background:none;border:1px solid #1a1a1a;color:var(--muted2);border-radius:6px;padding:4px 10px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;cursor:pointer;transition:all .15s;" onmouseover="this.style.borderColor='#333';this.style.color='#666';" onmouseout="this.style.borderColor='#1a1a1a';this.style.color='#333';">CLEAR</button>
-      <button class="ai-close-btn" onclick="closeAIAssistant()">✕</button>
-    </div>
-  </div>
-
-  <!-- Quick prompts -->
-  <div class="ai-chips">
-    <button class="ai-chip" onclick="odinChat('savings summary')">💰 Savings</button>
-    <button class="ai-chip" onclick="odinChat('carpool')">🚗 Carpool</button>
-    <button class="ai-chip" onclick="odinChat('who owes me')">🤝 Debts</button>
-    <button class="ai-chip" onclick="odinChat('cash flow')">💵 Cash Flow</button>
-    <button class="ai-chip" onclick="odinChat('can I afford')">🛒 Afford?</button>
-    <button class="ai-chip" onclick="odinChat('cars')">🔧 Cars</button>
-    <button class="ai-chip" onclick="odinChat('summary')">📊 Summary</button>
-    <button class="ai-chip" onclick="odinChat('whatsapp')">📲 WhatsApp</button>
-  </div>
-
-  <!-- Messages area -->
-  <div class="ai-messages" id="aiMessages">
-    <div class="ai-empty" id="aiEmptyState">
-      <div class="ai-empty-icon">🧠</div>
-      <div class="ai-empty-title">Ask Odin anything</div>
-      <div class="ai-empty-sub">Try: "Can I buy sneakers for R800?"<br>or "What does Lezaun owe me?"<br>or "How's my cash flow this month?"</div>
-    </div>
-  </div>
-
-  <!-- Input bar -->
-  <div class="ai-input-bar">
-    <textarea id="aiInput" placeholder="Ask Odin anything…" rows="1"
-      onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();odinChat(document.getElementById('aiInput').value);}"
-      oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px';"></textarea>
-    <button id="aiSendBtn" onclick="odinChat(document.getElementById('aiInput').value)" style="background:var(--accent);color:#0a0a0a;border:none;border-radius:10px;width:36px;height:36px;font-size:16px;cursor:pointer;">➤</button>
-  </div>
-</div>
-
 
 <!-- PAY DEBT MODAL — v142d: I'm paying someone I owe -->
 <div class="overlay" id="payDebtModal">
@@ -2389,7 +2318,6 @@ function _showUpdateToast(worker){
   <script src="settings.js"></script>
   <script src="borrow.js"></script>
   <script src="prayer.js"></script>
-  <script src="odin_chat.js"></script>
   <script src="cars.js"></script>
   <script src="school.js"></script>
   <script src="instalments.js"></script>
@@ -3019,8 +2947,6 @@ function _showUpdateToast(worker){
 
 <script src="advisories.js"></script>
 <script src="search.js"></script>
-<script src="bankfeed.js"></script>
-<script src="odin-scanner.js"></script>
 <script src="firebase-sync.js"></script>
 <script>
   // Init Firebase after all scripts loaded
@@ -3028,17 +2954,6 @@ function _showUpdateToast(worker){
     if(typeof fbInit === 'function') fbInit(); 
   });
 </script>
-
-<!-- ══ ODIN INVOICE SCANNER MODAL ══ -->
-<div class="overlay" id="odinScannerModal">
-  <div class="modal" style="max-width:460px;padding:0;overflow:hidden;">
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border);background:var(--surface2);">
-      <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:15px;color:var(--accent);">🧾 Odin · Invoice Scanner</div>
-      <button onclick="closeOdinScanner()" style="background:none;border:1px solid var(--border);color:var(--muted);border-radius:6px;width:30px;height:30px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;">✕</button>
-    </div>
-    <div id="odinScannerContent" style="padding:20px;max-height:75vh;overflow-y:auto;"></div>
-  </div>
-</div>
 
 <!-- ══ SAVINGS MODALS (fund, deposit, history, edit deposit, card type picker) ══ -->
 
@@ -3168,30 +3083,6 @@ function _showUpdateToast(worker){
       <button onclick="pocketStmtExportPDF()" style="padding:10px;background:#1a2e00;border:1px solid #3a5a00;border-radius:6px;color:var(--accent);font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;cursor:pointer">📄 Export PDF</button>
       <button onclick="pocketStmtExportCSV()" style="padding:10px;background:#1a1a00;border:1px solid #3a3a00;border-radius:6px;color:#f2a830;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;cursor:pointer">📊 Export CSV</button>
     </div>
-  </div>
-</div>
-
-<div class="overlay" id="bankFeedModal">
-  <div class="modal" style="max-width:460px;padding:0;overflow:hidden;">
-    <!-- Header bar with mode toggle + close -->
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--border);background:var(--surface2);">
-      <div style="display:flex;gap:8px;">
-        <button onclick="openBankFeed('snap')" id="bfTabSnap"
-          style="padding:6px 12px;border-radius:100px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;cursor:pointer;border:1px solid var(--accent);background:#0d1a00;color:var(--accent);">
-          📸 Snap Now
-        </button>
-        <button onclick="openBankFeed('monthly')" id="bfTabMonthly"
-          style="padding:6px 12px;border-radius:100px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1px;cursor:pointer;border:1px solid var(--border);background:none;color:var(--muted);">
-          📄 Monthly PDF
-        </button>
-      </div>
-      <button onclick="closeBankFeed()" style="background:none;border:1px solid var(--border);color:var(--muted);border-radius:6px;width:30px;height:30px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;">✕</button>
-    </div>
-    <!-- Dynamic content -->
-    <div id="bankFeedContent" style="padding:20px;max-height:75vh;overflow-y:auto;"></div>
-      </div>
-    </div>
-
   </div>
 </div>
 

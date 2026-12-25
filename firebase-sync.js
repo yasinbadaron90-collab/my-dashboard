@@ -80,7 +80,6 @@ var FB_SYNC_KEYS = [
   'yb_carpool_payments_v1',
   'yb_cp_credits_v1',          // v151e: carpool credits (prepaid days that later changed)
   'yb_forecast_v1',          // v150f: Reports > Forecast income/spending lines + Vault goal
-  'yb_bankfeed_merchants_v1',
   'yb_alert_state_v1',
   // School extras
   'yasin_school_events_v1',
@@ -100,7 +99,7 @@ var FB_SYNC_KEYS = [
   'yb_recon_balances_v1',    // manually-entered FNB/Tyme reconciliation balances
   'yb_spend_merchant_cats_v1', // merchant -> category mappings for spend categorization
   // FIX 2026-09-01 (audit-report follow-up) -- confirmed live/active in
-  // carpool.js, borrow.js, money.js, core.js, odin_chat.js, settings.js
+  // carpool.js, borrow.js, money.js, core.js, settings.js
   // (grepped, not assumed), real settings a user would expect on every
   // device, and simply never added when they were built.
   'yb_carpool_tariff_v1',    // carpool per-trip pricing tariff
@@ -257,8 +256,6 @@ var FB_EXCLUDED_KEYS = [
   'yb_inbox_v1',                    // v152c Quick Add notes -- jotted on this phone, cleared once logged
   'yb_device_owner_uid',            // v151l device lock -- which Google account owns this device; local by design
   'yb_pins',                        // lock-screen PIN -- security, device-local by design
-  'yb_bf_api_key_v1',               // bank-feed API credential -- security
-  'yb_bankfeed_sessions_v1',        // in-progress import session state -- ephemeral
   'yasin_sync_meta_v1',             // sync's own bookkeeping -- syncing this would be circular
   'yb_cf_sourcetype_migration_v1',  // one-time migration flag -- per-device system state
   'yb_cfdata_premigration_backup_v1', // one-time migration backup -- per-device

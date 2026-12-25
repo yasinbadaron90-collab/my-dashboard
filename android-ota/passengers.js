@@ -3,7 +3,7 @@
 //
 // MUST load AFTER core.js (needs PASSENGERS_KEY, lsGet/lsSet, uid)
 // and BEFORE carpool.js, maint.js, cashflow.js, borrow.js, sync.js,
-// prayer.js, odin.js, odin_chat.js, routine.js — all of which read
+// prayer.js, odin.js, routine.js — all of which read
 // PASSENGERS / PASSENGER_DATA at script load time or via loadPassengers().
 
 // ── Defaults used on first run before any saved data exists ──

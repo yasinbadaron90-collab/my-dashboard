@@ -491,7 +491,7 @@ function cfRow(e, type, isRecur){
   // sourceType='car_expense' with the pocket name in `account`. Instalment
   // payments (revolving + autoDebit-no-staging) carry sourceType='instalment_pay'.
   // All three render as a purple pocket badge instead of "— Untagged".
-  var isPocketRow = (e && (e.sourceType === 'pocket_spend' || e.sourceType === 'car_expense' || e.sourceType === 'instalment_pay' || e.sourceType === 'bankfeed_spend' || e.sourceType === 'profit_share') && e.account && !bank);   // v150y: profit share lands straight in a pocket
+  var isPocketRow = (e && (e.sourceType === 'pocket_spend' || e.sourceType === 'car_expense' || e.sourceType === 'instalment_pay' || e.sourceType === 'profit_share') && e.account && !bank);   // v150y: profit share lands straight in a pocket
   if(isPocketRow){
     bankHtml = '<span style="color:#c890ff;background:#1a0a26;border:1px solid #6a3aa0;border-radius:6px;padding:1px 6px;letter-spacing:0.5px;">'
              + String(e.account).replace(/</g,'&lt;').replace(/>/g,'&gt;')
@@ -687,7 +687,6 @@ function buildBackupPayload(){
     // just returns the number instead of round-tripping the raw string.
     fuelBudget:       lsGet('yb_fuel_budget'),
     spendMerchantCats: JSON.parse(lsGet('yb_spend_merchant_cats_v1') ||'{}'),
-    bankfeedMerchants: JSON.parse(lsGet('yb_bankfeed_merchants_v1')  ||'{}'),
     alertState:        JSON.parse(lsGet('yb_alert_state_v1')         ||'{}'),
     // ── FIX 2026-07-13 — backup-export gap closed ──
     // These 6 keys were synced to Firebase but silently absent from the
@@ -787,7 +786,6 @@ function restoreData(input){
         lsSet('yb_fuel_budget', backup.fuelBudget); // raw value, not JSON — matches how it's written elsewhere
       }
       if(backup.spendMerchantCats) lsSet('yb_spend_merchant_cats_v1', JSON.stringify(backup.spendMerchantCats));
-      if(backup.bankfeedMerchants) lsSet('yb_bankfeed_merchants_v1',  JSON.stringify(backup.bankfeedMerchants));
       if(backup.alertState)        lsSet('yb_alert_state_v1',         JSON.stringify(backup.alertState));
       // ── FIX 2026-07-13 — restore side of the backup-export gap ──
       // Mirror of the export fix above. Without these, importing a

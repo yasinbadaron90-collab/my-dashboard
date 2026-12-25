@@ -1,6 +1,6 @@
 {
- "ver": "v155g",
- "seq": 23,
+ "ver": "v155h",
+ "seq": 24,
  "minBinary": 18,
  "files": {
   "advisories.js": {
@@ -8,16 +8,12 @@
    "size": 25984
   },
   "app.css": {
-   "sha": "d785561c3996620322d69d4d35077181319d5927b3efd11c7b203980bb7fd5d4",
-   "size": 62699
+   "sha": "0063131ee91567bb76bf8211e06efdb822752e989161022b9e7f47d64c946b61",
+   "size": 51189
   },
   "audit.js": {
    "sha": "bfd267961fa5d58b0dca542ee0a05f0f7692c85a70641c542a54d03242d2689a",
    "size": 66007
-  },
-  "bankfeed.js": {
-   "sha": "3c50fa5b418e5e1919206c12bc16b53a8932318af1038dfb0560d648fa58af84",
-   "size": 27684
   },
   "borrow.js": {
    "sha": "0f2634560ae1d7476000d56f6bb1c7738e133b8789976ee187d3449aebacadbd",
@@ -32,36 +28,36 @@
    "size": 196425
   },
   "cars.js": {
-   "sha": "de071ddf4a7a044d23204f6a47c3095642635e5001505a854a5973d4c7aa6f48",
-   "size": 77947
+   "sha": "bdbd095433ea446952252e0cc0b779326d518200400f103702d5599abe339789",
+   "size": 77832
   },
   "cashflow.js": {
-   "sha": "494554bcc285dc7aa1a5bca33dc5a74ecd1f353da57fd4a94e0081d8f9429644",
-   "size": 84141
+   "sha": "f61ebcd345c7e1381e7a04a0911ba6b19e13c73353627e96439c0250321fddcd",
+   "size": 82011
   },
   "chart.umd.min.js": {
    "sha": "74401d738dd3e03ee5dfb3b6841210fe2c4ead8a960c4011ca4ba0b78a9fd8f3",
    "size": 205125
   },
   "core.js": {
-   "sha": "900f93fb1d062a32b4613e755a5a30172ba281047238d4ceacec88a349050d73",
-   "size": 69867
+   "sha": "3948c2b93cf8dcd706a0bd72fbbfac53d2810d5ec3e8b89a07adacf04a86ce20",
+   "size": 69050
   },
   "desktop-login.html": {
    "sha": "e836d04676d2ee78c8ac1919974e96275586670d02889ccb56ee4ca412e26c42",
    "size": 3388
   },
   "firebase-sync.js": {
-   "sha": "7b06ed79cd9b15394a6605c0e3a88372540c05fda5b7af9ebc1d3d78ff5c6d35",
-   "size": 32374
+   "sha": "096faa10ff685448c22af7051c966d031b567a044229237a9fd6de673bae2a8f",
+   "size": 32169
   },
   "forecast.js": {
    "sha": "9d846704ca05cad51cad42acf640aff8ed70aa2719c7af412e6f9166e9b17373",
    "size": 17943
   },
   "home.js": {
-   "sha": "eb8ddc064fa2840075211a447aa7b9b7ed4e15a758afbf6ef3ac578fecc8b920",
-   "size": 64298
+   "sha": "d608222eb12d3f53aeb40ae3701ca9fb47430e613d37b3edabb65ea48b64e971",
+   "size": 64073
   },
   "icon-192.png": {
    "sha": "0d5ac17e8c57d9f1ed74a52231554824ef04ca539723bf462da611c9fac00372",
@@ -76,8 +72,8 @@
    "size": 4690
   },
   "index.html": {
-   "sha": "0290d6572f1c05f4279cd5fde7b6e7d903d677e382be2cace1c74c20c762effd",
-   "size": 239739
+   "sha": "87e04c44474819c5cc6e4b7cad47640cf8775fb73a1c1acb1220a7a6c5ccbad5",
+   "size": 231924
   },
   "info.js": {
    "sha": "22dd1adadb2d5e7b61769e6d9c065b4dde4b05d934f0ef15016e03eee3774c8c",
@@ -112,24 +108,16 @@
    "size": 16388
   },
   "native-bridge.js": {
-   "sha": "bf0300c137172f90611d0b2ba1dce957ac6fcfc7afe28e5e7efde060fadcc0e8",
+   "sha": "24dbc24313f1b5a34b3bca3742efba0a478de63d35ac6079e4711ce3416b02e7",
    "size": 18879
   },
-  "odin-scanner.js": {
-   "sha": "d08f7490fc1fdb11e2dc9ad54e3771eb6f28d523ff4adbd48267ff57bd7ce22f",
-   "size": 24226
-  },
   "odin.js": {
-   "sha": "336174b2697adc1189294ea7eaa80d64f9f7791b6325ff99cf1eae56248c60c3",
-   "size": 22690
-  },
-  "odin_chat.js": {
-   "sha": "23ed5569bee87237c192e27341af18142ab65a6d414c6437513ed94f2d5055fe",
-   "size": 36344
+   "sha": "5b6ca26674768802fa43ebb32cc9d48f57bcc1f62f2ed5ae49c649fd584094df",
+   "size": 22299
   },
   "passengers.js": {
-   "sha": "2194e922374c8a3a4d0232060f772d84b5aca41b2fd227bf77bc37968163cdf9",
-   "size": 11820
+   "sha": "9964685dbb2b849a092973965e3a83fd4c2b1ad4669eeca3525a888c02d93f59",
+   "size": 11806
   },
   "pdf-light.js": {
    "sha": "095d26eed57c88073a926fc802b7798772dfd84b39ae50e1eb1acf9c6d80ac64",
@@ -156,16 +144,16 @@
    "size": 94568
   },
   "school.js": {
-   "sha": "6d1c6a1905397da8ecf10d578e073700aee76afea7eadfd90cde2313755891b2",
-   "size": 72473
+   "sha": "932e7517e79f317240ff76d9a9c9f5be8d01b91b79314a106404bae03e76fc06",
+   "size": 71850
   },
   "search.js": {
    "sha": "03a549af2bbb0eb4f029381ed42e7558748fe3d1d3f64cf07b5725e059fb636c",
    "size": 16283
   },
   "settings.js": {
-   "sha": "4e9057cd3196cca9634d2414122ecf1225e765fc11edf47645ece88bfd0a2f49",
-   "size": 54198
+   "sha": "ac63b97b69ba217c8d0a428b21afcb65afe98e02336c4cafabddaf07637e2288",
+   "size": 53970
   },
   "spend.js": {
    "sha": "d0606acf8a4311c6235a1940727a685ca711fc75e741bc963aa306f787ab66d9",

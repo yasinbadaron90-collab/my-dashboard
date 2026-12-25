@@ -448,16 +448,6 @@ function buildOdinLaunchAlerts(){
         text:'📚 Set up your school tab — add subjects and deadlines so I can remind you',
         tab:'school',
         actions:[
-          { label:'Show me how', fn: function(){
-              if(typeof odinChatAsk === 'function'){
-                odinChatAsk('How do I set up my school tab?');
-              } else if(typeof openOdinChat === 'function'){
-                openOdinChat('How do I set up my school tab?');
-              } else {
-                goToTab('school');
-              }
-            }
-          },
           { label:'Go to School', fn: function(){ goToTab('school'); } }
         ]
       });

@@ -6,7 +6,7 @@
 //
 //   Zone 1: YOUR MONEY    — pocket-balance strip + 3 action buttons
 //   Zone 2: NEEDS ATTENTION — Odin alerts (collapses to "all good")
-//   Zone 3: EVERYWHERE ELSE — 11 tabs in 3 collapsible folders
+//   Zone 3: EVERYWHERE ELSE — 10 tabs in 3 collapsible folders
 //
 // All data comes from live calls (fundTotal, buildOdinLaunchAlerts).
 // Folder state persists per-device in localStorage.
@@ -1074,7 +1074,7 @@ function _homeToast(msg){
 
 
 // ════════════════════════════════════════════════════════════════════
-// ZONE 3: EVERYWHERE ELSE (3 collapsible folders, 11 tabs)
+// ZONE 3: EVERYWHERE ELSE (3 collapsible folders, 10 tabs)
 // ════════════════════════════════════════════════════════════════════
 function _renderHomeZone3Folders(){
   var state = _homeLoadFolderState();
@@ -1103,9 +1103,7 @@ function _renderHomeZone3Folders(){
       key: 'tools', icon: '🔧', name: 'Tools', open: state.tools,
       tabs: [
         { id:'cars',    icon:'🚗', label:'Cars' },
-        { id:'reports', icon:'📊', label:'Reports' },
-        // Odin Chat — opens the AI modal, not a tab
-        { id:'__odinchat__', icon:'🧠', label:'Odin Chat' }
+        { id:'reports', icon:'📊', label:'Reports' }
       ]
     }
   ];
@@ -1116,15 +1114,13 @@ function _renderHomeZone3Folders(){
     +     '<div class="home-zone-title">📁 Everywhere else'
     +       '<button class="info-btn" onclick="openInfo(\'Everywhere Else\', \'All your tabs grouped into 3 folders by purpose.\\n\\nMoney tabs are open by default. Life and Tools are collapsed to keep things tidy.\\n\\nTap any folder header to expand or collapse. Your choice gets saved — next time you open the app, folders are how you left them.\')">ⓘ</button>'
     +     '</div>'
-    +     '<div class="home-zone-meta">11 tabs · 3 folders</div>'
+    +     '<div class="home-zone-meta">10 tabs · 3 folders</div>'
     +   '</div>';
 
   folders.forEach(function(folder){
     var openCls = folder.open ? ' open' : '';
     var tabRows = folder.tabs.map(function(t){
-      var onclickFn = (t.id === '__odinchat__')
-        ? "if(typeof openAIAssistant==='function') openAIAssistant();"
-        : "goToTab('"+t.id+"')";
+      var onclickFn = "goToTab('"+t.id+"')";
       return ''
         + '<div class="home-tab-row" onclick="'+onclickFn+'">'
         +   '<span class="home-tab-icon">'+t.icon+'</span>'

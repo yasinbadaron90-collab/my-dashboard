@@ -27,7 +27,6 @@ My Dashboard treats money like a ledger. Every transaction is a journal entry. E
 - **Reports & insights** — net worth, monthly savings growth, reconciliation dashboards
 - **Routine tasks** — recurring expenses with optional cost tracking
 - **School tracker** — course grades and progress monitoring
-- **Odin AI assistant** — chat interface powered by Claude, reads all tabs, persistent history
 
 ## Tech Stack
 
@@ -35,7 +34,7 @@ My Dashboard treats money like a ledger. Every transaction is a journal entry. E
 - **Hosting:** GitHub Pages
 - **Backend:** Firebase (Firestore + Auth)
 - **Auth:** Google Sign-In
-- **AI:** Claude API (Sonnet 4.6) via Cloudflare Worker
+- **Push:** Cloudflare Worker (web push)
 - **Charts:** Chart.js
 
 ## Getting Started

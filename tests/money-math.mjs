@@ -162,7 +162,7 @@ t('localDateStr gives the local calendar day, not the UTC one', () => {
   assert.equal(localDateStr(new Date(2026, 0, 5, 23, 59)), '2026-01-05');
 });
 t('no UTC date slices left in app code', () => {
-  const files = ['advisories','bankfeed','carpool','cars','core','instalments','odin','odin_chat','routine','savings','school'];
+  const files = ['advisories','carpool','cars','core','instalments','odin','routine','savings','school'];
   const bad = [];
   files.forEach(f => read(f + '.js').split('\n').forEach((l, i) => {
     if(/toISOString\(\)\.(split\('T'\)\[0\]|slice\(0,\s*(7|10)\))/.test(l) && !/typeof localDateStr/.test(l)) bad.push(f + '.js:' + (i + 1));
