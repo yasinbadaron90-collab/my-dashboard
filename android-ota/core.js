@@ -912,8 +912,11 @@ function loadFuelReport() {
     cycleEnd   = new Date(now.getFullYear(), now.getMonth(), 24);
   }
   function inCycle(ds) {
-    var d = new Date(ds);
-    return d >= cycleStart && d <= cycleEnd;
+    // Compare YYYY-MM-DD strings (local dates). new Date('YYYY-MM-DD') is UTC
+    // midnight = 02:00 SA, so the cycle's last day (the 24th) fell outside
+    // cycleEnd (local midnight) and 24th entries vanished from both cycles.
+    var s = String(ds || '').slice(0,10);
+    return s >= localDateStr(cycleStart) && s <= localDateStr(cycleEnd);
   }
   var cycleLabel =
     cycleStart.getDate() + ' ' + cycleStart.toLocaleString('en-ZA',{month:'short'}) +
@@ -939,8 +942,8 @@ function loadFuelReport() {
     ' – ' +
     prevCycleEnd.getDate() + ' ' + prevCycleEnd.toLocaleString('en-ZA',{month:'short'});
   var prevFuelData = allFuelData.filter(function(x){
-    var d = new Date(x.date);
-    return d >= prevCycleStart && d <= prevCycleEnd;
+    var s = String(x.date || '').slice(0,10);
+    return s >= localDateStr(prevCycleStart) && s <= localDateStr(prevCycleEnd);
   });
   var prevFuelTotal = 0;
   prevFuelData.forEach(function(x){ prevFuelTotal += Number(x.amount); });
