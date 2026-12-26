@@ -36,7 +36,7 @@ const carpool = read('carpool.js');
 vm.runInContext([
   grab(read('cashflow.js'), 'localDateStr'),
   grab(read('calc.js'), 'fundTotal'),
-  grab(read('money.js'), 'calcPersonTotals'),
+  grab(read('money.js'), 'loanOwing'), grab(read('money.js'), 'calcPersonTotals'),
   "var CP_CREDIT_KEY = 'yb_cp_credits_v1';",
   ...['cpCreditsLoad','cpCreditsSave','_cpR2','cpCreditOpen','cpCreditAdd','cpCreditConsume','cpCreditRestore'].map(f => grab(carpool, f))
 ].join('\n'), ctx);
@@ -75,6 +75,15 @@ t('fully repaid is exactly 0; iOwe entries are ignored', () => {
   assert.equal(owing([{date:'2026-01-01',amount:500,iOwe:true}]), 0);
 });
 
+t('repaying a small new loan leaves the older big one whole', () => {
+  assert.equal(owing([{id:'a',date:'2026-01-01',amount:100},{id:'b',date:'2026-01-02',amount:30,paid:true},{type:'repay',date:'2026-01-03',amount:30,origBorrowFlipIds:['b']}]), 100);
+});
+t('an overpayment later settled by its own little loan does not come off the next loan', () => {
+  assert.equal(owing([{id:'a',date:'2026-01-01',amount:100,paid:true},{type:'repay',date:'2026-01-02',amount:100.4,origBorrowFlipIds:['a']},{id:'x',date:'2026-01-03',amount:0.4,paid:true},{id:'n',date:'2026-02-01',amount:50}]), 50);
+});
+t('...but one that was never settled does', () => {
+  assert.equal(owing([{id:'a',date:'2026-01-01',amount:100,paid:true},{type:'repay',date:'2026-01-02',amount:110,origBorrowFlipIds:['a']},{id:'n',date:'2026-02-01',amount:50}]), 40);
+});
 console.log('carpool credit');
 t('consume is oldest first and capped at what is open', () => {
   store.yb_cp_credits_v1 = JSON.stringify([

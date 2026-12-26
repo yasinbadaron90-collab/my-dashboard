@@ -414,7 +414,7 @@ function openEditBorrowModal(passenger, entryId){
 function _repayLocked(rec){
   // A part repayment whose loan was then finished by Mark Paid: that payment only collected the rest, so it has to go first.
   if(rec.isExternal) return false;
-  var mine = borrowData[rec.passenger] || [], dir = _cpDirectLoans(rec.passenger);
+  var mine = borrowData[rec.passenger] || [], dir = _cpDirectLoans(mine);
   var left = Number(rec.amount||0) - mine.reduce(function(s, l){ return s + ((rec.origBorrowFlipIds||[]).indexOf(l.id) > -1 ? Number(l.amount||0) : 0); }, 0);
   if(!(left > 0.005 && mine.some(function(l){ return l.paid && dir[l.id] != null && dir[l.id] < Number(l.amount||0) - 0.005; }))) return false;
   alert('This repayment paid part of a loan that a carpool payment then finished. Undo that carpool payment first, then this one.');

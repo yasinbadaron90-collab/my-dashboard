@@ -54,7 +54,8 @@ var SP_CATEGORIES = [
   { id:'Home',     icon:'🏠', label:'Home'     },
   { id:'School',   icon:'📚', label:'School'   },
   { id:'Social',   icon:'🎉', label:'Social'   },
-  { id:'Other',    icon:'📦', label:'Other'    }
+  { id:'Other',    icon:'📦', label:'Other'    },
+  { id:'Not mine', icon:'🔁', label:'Not mine' }    // v156c: someone else's money passing through. Not counted as spending on Insights
 ];
 
 // ── Merchant→category memory ───────────────────────────────────────────
@@ -488,7 +489,7 @@ function saveSpend(){
 
   // Save merchant→category memory for next time
   if(_spState.category && _spState.label){
-    try{ _spSaveMerchantCat(_spState.label, _spState.category); }catch(e){}
+    try{ if(_spState.category !== 'Not mine') _spSaveMerchantCat(_spState.label, _spState.category); }catch(e){}   // v156c: never a silent default
   }
 
   // 5) If this spend was triggered from a routine task tick, mark the task done.

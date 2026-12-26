@@ -59,6 +59,10 @@ try:
         # v156b: Insights errors are caught and only logged, so check that it really drew
         pg.evaluate("goToTab('insights')"); pg.wait_for_timeout(600)
         if pg.evaluate("document.querySelectorAll('#insightsContent .ins-card').length") < 4: fails.append('Insights did not draw')
+        pg.set_viewport_size({'width': 360, 'height': 800})
+        pg.evaluate("()=>{(window._insCats||[]).forEach((c,i)=>{ if(!_insOpen[c]) insToggle(i); })}"); pg.wait_for_timeout(300)
+        if pg.evaluate("document.documentElement.scrollWidth") > 360: fails.append('Insights is wider than a 360px phone with every category open')
+        pg.set_viewport_size({'width': 390, 'height': 844})
         pg.evaluate("goToTab('home')"); pg.wait_for_timeout(400)
         if not pg.evaluate("!!document.querySelector('.ins-home')"): fails.append('Home card is missing')
         pg.evaluate("goToTab('plan')"); pg.wait_for_timeout(1200)

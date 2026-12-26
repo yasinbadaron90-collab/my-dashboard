@@ -62,12 +62,12 @@ For new features: money must enter, leave or move through a pocket (Money In / S
 - Add a storage key without adding it to `FB_SYNC_KEYS` (or `FB_EXCLUDED_KEYS`) and the backup/restore in settings.js.
 
 ## Tests
-- `tests/money-math.mjs` — fundTotal, calcPersonTotals, carpool credits, localDateStr, no-UTC-date scan.
+- `tests/money-math.mjs` (43 checks) — fundTotal, calcPersonTotals, carpool credits, localDateStr, no-UTC-date scan.
 - `tests/output-consistency.mjs` — carpool card vs PDF numbers.
 - `tests/audit-repayment.mjs` — audit.js repayment-resolution check on fake loans (Tariq 35c false alarm, Lezaun-class gap still caught).
 - `tests/plan-scenarios.mjs` — Plan tab: pay-cycle dates and the money added/kept numbers (36 checks).
-- `tests/insights.mjs` — Insights numbers (19 checks). Run with `TZ=Africa/Johannesburg`.
-- `tests/money-flows.py` — 43 money actions end to end in a phone-size browser on made-up data (no backup needed): repayments, instalments, Cash Flow entries, carpool notes/credits/Mark Paid, renames. Run it whenever a money action changes.
+- `tests/insights.mjs` — Insights numbers (21 checks). Run with `TZ=Africa/Johannesburg`.
+- `tests/money-flows.py` — 46 money actions end to end in a phone-size browser on made-up data (no backup needed): repayments, instalments, Cash Flow entries, carpool notes/credits/Mark Paid, renames. Run it whenever a money action changes.
 - `tests/phone-smoke.py <backup.json>` — phone-size browser test: every tab loads with no page errors or NaN, and EVERY pocket card opens visibly and collapses again (would have caught the v152n blank-card bug). Run it before every commit.
 
 Keep this file current: update the table when a file is added, removed or changes job.
@@ -169,7 +169,7 @@ v152o: `planRoutedInCycle` (calc.js) no longer drops everything added before a p
 ## v156a (26 Dec 2026): money bug fixes, Insights, reminders bar. OTA seq 26
 
 **Money bugs fixed** (each has a check in `tests/money-flows.py`). Only new actions are corrected; nothing rewrites records saved earlier.
-- Carpool statement took a repaid loan off twice (repay entry + loan ticked paid), so she was undercharged. Now `cpLoanTotals` (carpool.js) uses `loanOwing(entries, direct)` (money.js), which follows which repayment ticked which loan (`origBorrowFlipIds`) and which loans a Mark Paid finished (`_cpDirectLoans`; new payments store `paidBorrowAmts`, the cash part of each loan). **`calcPersonTotals` and Money Owed are unchanged** and can still differ from the statement in two cases: a small loan repaid while an older bigger one is open (Money Owed too low), and a part repayment after a loan was finished by Mark Paid (too high). Plan: move Money Owed to `loanOwing` once it has been compared on the real backup. A part repayment inside a loan that Mark Paid finished cannot be deleted before that payment is reversed. `iOwe` entries no longer print on a statement as loans.
+- Carpool statement took a repaid loan off twice (repay entry + loan ticked paid), so she was undercharged. Now `cpLoanTotals` (carpool.js) uses `loanOwing(entries, direct)` (money.js), which follows which repayment ticked which loan (`origBorrowFlipIds`) and which loans a Mark Paid finished (`_cpDirectLoans`; new payments store `paidBorrowAmts`, the cash part of each loan). Money Owed followed in v156c. A part repayment inside a loan that Mark Paid finished cannot be deleted before that payment is reversed. `iOwe` entries no longer print on a statement as loans.
 - Deleting or editing a repayment now goes through `_repaymentReverse` (`_repayGuard`, borrow.js). Edit = reverse and log again.
 - Instalment 🗑 uses `_instalmentPayReverse`, so the money returns to the pocket and the Cash Flow row goes from any month. It undoes exactly the tapped payment (`opts.pos`) and never touches the bank for pocket payments.
 - Cash Flow + Add: rows are filed by their DATE. The "Monthly" choice was the default, hid the row and still moved the bank; it is gone for new entries and old hidden rows are listed under Expenses (`#cfStuckRows`) to be moved into their month or deleted.
@@ -196,7 +196,15 @@ Checked on made-up data only: no real backup was available. NOT tested on a real
 - **Needs attention:** late first, then red, amber, soonest first in each. Green items and long-term goal alerts stay on Odin only. Licence discs, driver's licences and school dates were added, so the reminders line is hidden on Home, Insights and Odin (`body[data-tab]`). Dated alerts carry a stable `key`, so a snooze survives the text changing from "3 days" to "2 days". Bill alerts offer Mark Paid; "Delete plan" and "Delete fund" are gone from alerts.
 - **Goal dates:** Pockets (`etaDate`) and Insights share `insPace` (average growth over up to 3 full cycles). Pockets used to assume R200 a week. Past 18 cycles only the year is shown. Insights also gives the date at the planned amount.
 - "Owed to You" (Odin) and "Owed to me" (Reports) no longer include people he owes. "Due this month" on Instalments includes the service fee.
-- Money Owed shows a line pointing to the statement when `loanOwing` and `calcPersonTotals` differ for a passenger (`_owedNote`).
 - Spends with no category can be sorted from Insights (`insSetCat`): label only, on the spend and its Cash Flow row, and on other uncategorised spends with the same name.
 
 Checked on made-up data only. NOT tested on a real backup or a real phone.
+
+## v156c (26 Dec 2026): corrections from the first real backup. OTA seq 28
+
+- `calcPersonTotals` now sums `loanOwing`, so Money Owed, Odin, Plan and the carpool statement use one calculation. Checked on the 26 Dec backup: same result as before for every person, today and rebuilt for past dates. That comparison also found two faults in v156a's `loanOwing`, live on the statement until now: an old Mark Paid that ticked an already repaid loan, and an overpayment later settled by its own small loan, each came off the NEXT loan a second time. `_cpDirectLoans` takes the entries, not a name.
+- Spend category **Not mine** (`SP_CATEGORIES`, spend.js): someone else's money passing through. Insights leaves it out of spending; pockets and Cash Flow are untouched. Rows under "Other", "No category" and "Not mine" on Insights have a picker, so it can be undone there for this cycle's spends (older ones through search, Edit); choosing "Not mine" also offers unsorted spends whose name contains the same word. It is never remembered as the default for a shop. The amount shows on its own line, not counted.
+- Money Owed totals (Total Lent, Repaid, Still Owed) leave out people he owes.
+- Insights goals leave out allowances: the wife pocket, and cards whose monthly amount is the whole target. A pocket emptied this cycle gets no date from its old pace.
+
+Checked with the real backup in a browser as well as made-up data. NOT tested on a real phone.

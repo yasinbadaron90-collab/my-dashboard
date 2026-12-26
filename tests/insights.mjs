@@ -120,4 +120,14 @@ t('salary late: says so instead of spreading the money over the next month', () 
 t('spending that starts halfway through last cycle is not compared with it', () => {
   flat('2026-10-10', T); const s = ctx.insSpending(T); assert.equal(s.hasPrev, false); eq(s.trend.map(x => x.perDay), [100, 100]);
 });
+t('money marked "Not mine" is not spending; an allowance is not a goal', () => {
+  exp({ date:T, amount:500, category:'Not mine' }, { date:T, amount:10, category:'Food' }); assert.equal(ctx.insSpending(T).total, 10); assert.equal(ctx.insSpending(T).notMine.length, 1);
+  st.funds = ['w', 'm', 'g'].map(id => ({ id, name:id, deposits:[] }));
+  st.plan = { wifePocketId:'w', savingsCards:[{ pocketId:'w', target:8500, monthly:8000 }, { pocketId:'m', target:500, monthly:500 }, { pocketId:'g', target:500, monthly:50 }] };
+  eq(ctx.insGoals(T).map(g => g.id), ['g']);
+});
+t('a pocket emptied this cycle gets no goal date from its old pace', () => {
+  const f = { id:'v', deposits:['2026-07-25','2026-08-25','2026-09-25'].map(d => ({ date:d, amount:100 })).concat({ date:'2026-11-01', amount:250, txnType:'out' }) };
+  assert.equal(ctx.insPace(f, 1000, T).eta, undefined);
+});
 if(!process.exitCode) console.log('\n✅ ' + passed + ' insights checks passed');

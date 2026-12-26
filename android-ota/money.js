@@ -868,20 +868,23 @@ function confirmExternalRepay(){
 //   - direct = { loanId: cash }: loans finished by a carpool Mark Paid or a credit. The rest of such a loan
 //     (its amount minus that cash) came from an earlier part repayment and is taken out of the left-overs first.
 //   - Repayments from before ticking was recorded (no list) are matched to the loans ticked paid, oldest first.
-//   - A loan ticked paid with no trace at all is settled, and uses up nothing.
+//   - A loan ticked paid with no trace is settled. It uses up an earlier overpayment if there is one, else nothing.
 function loanOwing(entries, direct){
   direct = direct || {};
-  var loans = [], reps = [], flipped = {}, pool = 0, legacy = 0, out = {};
+  var loans = [], reps = [], flipped = {}, pool = 0, legacy = 0, spare = 0, out = {};
   (entries||[]).forEach(function(e){
     if(!e || e.iOwe || e.type === 'iowe') return;
     (e.type === 'repay' ? reps : loans).push(e);
   });
+  var key = loans.map(function(l, i){ return l.id != null ? l.id : '#' + i; });
+  loans = loans.map(function(l, i){ return { id:key[i], amount:l.amount, date:l.date, paid:l.paid }; });
   loans.sort(function(a,b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
   reps.forEach(function(r){
     if(!Array.isArray(r.origBorrowFlipIds)){ legacy += Number(r.amount||0); return; }
     var left = Number(r.amount||0);
     loans.forEach(function(l){ if(r.origBorrowFlipIds.indexOf(l.id) > -1){ flipped[l.id] = true; left -= Number(l.amount||0); } });
     pool += Math.max(0, left);
+    if(r.origBorrowFlipIds.length) spare += Math.max(0, left);   // an overpayment, not a part repayment
   });
   loans.forEach(function(l){
     if(!l.paid) return;
@@ -889,7 +892,10 @@ function loanOwing(entries, direct){
     if(direct[l.id] != null){
       var need = Math.max(0, Number(l.amount||0) - direct[l.id]), t = Math.min(pool, need);
       pool -= t; legacy = Math.max(0, legacy - (need - t));
-    } else if(!flipped[l.id]) legacy = Math.max(0, legacy - Number(l.amount||0));
+    } else if(!flipped[l.id]){
+      var a = Number(l.amount||0), k = Math.min(legacy, a), q = Math.min(spare, pool, a - k);
+      legacy -= k; spare -= q; pool -= q;
+    }
   });
   pool += legacy;
   loans.forEach(function(l){
@@ -900,61 +906,17 @@ function loanOwing(entries, direct){
   return out;
 }
 
+// The one "how much does X owe" number: everything ever lent, and what of it is settled.
+// v156c: uses loanOwing, the same as the carpool statement. The old version poured all repayments over the loans
+// oldest first, so repaying a small new loan made an older big one look part paid. Compared on the 26 Dec 2026
+// backup before switching: all six people came out the same.
 function calcPersonTotals(entries, isCarpool){
-  // Rewritten 2026-08-10. Old version treated `paid:true` as "contributes
-  // zero" AND, separately, let explicit repay-type entries subtract their
-  // amount from the totals too — when a loan is both flagged paid AND has
-  // its own matching repay entry (the normal, correct result of a real
-  // repayment going through confirmRepay()), that one real repayment got
-  // credited twice. The surplus then silently rolled forward and could
-  // mask a completely different, later, genuinely-unpaid loan for the same
-  // person — real incident: Lezaun's June repayment (paid in full, correctly
-  // flagged) was double-counted, and the leftover phantom credit was large
-  // enough to hide a brand new, unrelated loan taken two months later.
-  //
-  // Fixed by using the same oldest-first pool allocation the Self-Audit
-  // Repayment Resolution check already gets right: walk loans chronological
-  // order, spend the pool of explicit repayments against them in that
-  // order. A loan flagged paid:true with no pool left to justify it still
-  // counts as settled on its own say-so (matches the established
-  // convention for informal/cash repayments with no formal trail — see the
-  // Zakie/Tariq precedent) but does NOT consume pool that a later, real,
-  // unpaid loan might need. This also means "Lent" now reflects the true
-  // gross amount ever borrowed instead of quietly excluding settled
-  // carpool-tagged entries — more honest, and no longer needed as a
-  // workaround now the math itself doesn't leak.
-  let borrowed = 0;
-  let loans = [], totalRepaidPool = 0;
-  (entries||[]).forEach(function(e){
-    if(e.iOwe || e.type === 'iowe') return; // different direction, handled elsewhere
-    if(e.type === 'repay'){
-      totalRepaidPool += Number(e.amount||0);
-    } else {
-      borrowed += Number(e.amount||0);
-      loans.push(e);
-    }
-  });
-  loans.sort(function(a,b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
-  let remaining = totalRepaidPool, owing = 0;
-  loans.forEach(function(loan){
-    var amt = Number(loan.amount||0);
-    if(remaining >= amt - 0.01){
-      remaining -= amt; // fully covered by the repayment pool
-    } else {
-      if(!loan.paid){
-        owing += Math.max(0, amt - Math.max(0, remaining));
-      }
-      // whether covered by its own paid:true flag or genuinely still owing,
-      // this loan doesn't get to keep drawing from the pool beyond what's
-      // actually left — stops the leak forward to later loans.
-      remaining = Math.max(0, remaining - amt);
-    }
-  });
-  // v149u: cents, so a fully repaid person is exactly R0 owing (no 1e-13 tail that reads as 'still owes')
-  borrowed = Math.round(borrowed * 100) / 100;
-  owing = Math.round(owing * 100) / 100;
-  var repaid = Math.round((borrowed - owing) * 100) / 100;
-  return { borrowed, repaid };
+  var borrowed = 0, owing = 0;
+  (entries||[]).forEach(function(e){ if(!(e.iOwe || e.type === 'iowe' || e.type === 'repay')) borrowed += Number(e.amount||0); });
+  var ow = loanOwing(entries, isCarpool && typeof _cpDirectLoans === 'function' ? _cpDirectLoans(entries) : {});
+  Object.keys(ow).forEach(function(id){ owing += ow[id]; });
+  borrowed = Math.round(borrowed * 100) / 100; owing = Math.round(owing * 100) / 100;   // cents, so fully repaid is exactly R0
+  return { borrowed: borrowed, repaid: Math.round((borrowed - owing) * 100) / 100 };
 }
 
 // Helper: extract iOwe entries (refunds I owe back to a person) for one set
@@ -1175,7 +1137,7 @@ function renderMoneyOwed(){
 
   // ── Summary totals ──
   let grandLent = 0, grandRepaid = 0;
-  people.forEach(function(p){ grandLent += p.borrowed; grandRepaid += p.repaid; });
+  people.forEach(function(p){ if(p.iOweThem) return; grandLent += p.borrowed; grandRepaid += p.repaid; });   // v156c: what he owes them is on their own card
   const grandOwing = grandLent - grandRepaid;
   const moTL = document.getElementById('moTotalLent');
   const moTR = document.getElementById('moTotalRepaid');
@@ -1264,7 +1226,6 @@ function renderMoneyOwed(){
           +'<span>'+pct+'% repaid</span>'
           +'<span>Repaid R'+p.repaid.toLocaleString('en-ZA')+'</span>'
         +'</div>'
-        +_owedNote(p, owing)
         +'<div style="height:4px;background:#1a1a1a;border-radius:6px;overflow:hidden;">'
           +'<div style="height:100%;width:'+pct+'%;background:'+(settled?'#c8f230':'#7090f0')+';border-radius:6px;transition:width .5s;"></div>'
         +'</div>'
@@ -1661,12 +1622,6 @@ function stripEmoji(s){
   return r.replace(/s+/g,' ').trim();
 }
 
-// v156b: Money Owed and the carpool statement work out part repayments differently. Until both use loanOwing, say so.
-function _owedNote(p, owing){
-  if(p.tag !== 'carpool' || (p.entries||[]).some(function(e){ return !e.date; })) return '';   // the statement cannot place undated loans
-  var t = cpLoanTotals(p.key, '0000', '9999'), st = Math.round((t.borrowed - t.repaid) * 100) / 100;
-  return Math.abs(st - Math.max(0, owing)) < 0.01 ? '' : '<div style="font-family:var(--font-text);font-size:13px;line-height:1.45;color:#f2a830;margin-bottom:8px;">Go by the carpool statement: ' + fmtR(st) + ' in loans. This page counts a part repayment differently.</div>';
-}
 // v156a: a name used inside onclick="fn('...')" (Dean O'Brien's buttons did nothing before).
 function _jsq(t){ return escHtml(String(t == null ? '' : t).replace(/\\/g,'\\\\').replace(/'/g,"\\'")); }
 function fmtR(n){

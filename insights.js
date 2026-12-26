@@ -13,7 +13,8 @@ function _insAdd(ds, days){ var d = _insDate(ds); d.setDate(d.getDate() + days);
 function _insDays(a, b){ return Math.round((_insDate(b) - _insDate(a)) / 86400000); }
 function _insFmt(ds){ return _insDate(ds).toLocaleDateString('en-ZA', { weekday:'short', day:'numeric', month:'short' }); }
 
-// Every real expense as { date, label, amount, group:'day'|'fixed', cat, spendId }.
+// Every real expense as { date, label, amount, group:'day'|'fixed'|'pass', cat, spendId }.
+// 'pass' = marked "Not mine" (someone else's money passing through): listed, never added to spending.
 // Left out: savings moves (still your money), loans you gave out (you get those back), carpool credit refunds,
 // and anything paid from a pocket held for someone else.
 function insSpendRows(){
@@ -39,7 +40,7 @@ function insSpendRows(){
       var cat = Array.isArray(e.category) ? e.category.join(' ') : (e.category || '');
       if(!cat && e.carExpenseId) cat = 'Car';
       if(e.carExpenseId && cat !== 'Fuel') cat = 'Car';
-      out.push({ date:String(e.date).slice(0,10), label:e.label || 'Expense', amount:Number(e.amount), group: fixed ? 'fixed' : 'day', cat: cat || 'No category', spendId: e.spendId || null,
+      out.push({ date:String(e.date).slice(0,10), label:e.label || 'Expense', amount:Number(e.amount), group: e.category === 'Not mine' ? 'pass' : fixed ? 'fixed' : 'day', cat: cat || 'No category', spendId: e.spendId || null,
         pocketId: e.sourceType === 'pocket_spend' ? e.sourceId : (e.destPocketId || null) });
     });
   });
@@ -79,6 +80,7 @@ function insSpending(today){
     hasPrev: !!firstDate && firstDate <= _insAdd(p.start, 3), rows:rows,   // compare only with a whole last cycle on record
     // Day against day only works while last cycle was still running (December pay comes early: 23 days, then 38).
     samePoint: dayN <= p.days,
+    notMine: cur.filter(function(r){ return r.group === 'pass'; }).sort(function(a, b){ return a.date < b.date ? 1 : -1; }),
     fixed:_insSum(cur.filter(function(r){ return r.group === 'fixed'; })), cats:list,
     // Rand a day, because cycles differ in length. Cycles from before the first spend are left out.
     trend: cyc.filter(function(x){ return firstDate && x.next > firstDate; }).map(function(x){
@@ -153,6 +155,8 @@ function insPace(f, target, today){
   var g = { bal:bal, target:target, cycles:n, done: target > 0 && bal >= target };
   if(g.done || !n) return g;
   g.perCycle = _insR2((fundBalanceAsOf(f, before) - fundBalanceAsOf(f, _insAdd(cyc[n].start, -1))) / n);
+  g.now = _insR2(bal - fundBalanceAsOf(f, before));
+  if(g.now < 0 && -g.now >= g.perCycle) return g;                            // emptied this cycle: an old pace says nothing
   if(g.perCycle > 0){ g.left = Math.ceil((target - bal) / g.perCycle); g.eta = _insEta(cyc[0].label, g.left); }
   return g;
 }
@@ -166,7 +170,9 @@ function insWhenText(g){
 // Plan goals: when they land at the real pace, and at the amount planned per cycle.
 function insGoals(today){
   today = today || localDateStr(new Date());
-  return loadPlan().savingsCards.filter(function(c){ return Number(c.target) > 0; }).map(function(c){
+  var plan = loadPlan();
+  // A card that is filled and emptied every cycle (her monthly money) is an allowance, not a goal
+  return plan.savingsCards.filter(function(c){ return Number(c.target) > 0 && c.pocketId !== plan.wifePocketId && !(Number(c.monthly) >= Number(c.target)); }).map(function(c){
     var f = funds.find(function(x){ return x.id === c.pocketId && !x._deleted; });
     if(!f) return null;
     var g = insPace(f, Number(c.target), today), m = Number(c.monthly) || 0;
@@ -213,16 +219,24 @@ function insSavePockets(){
   p.spendPockets = [].map.call(document.querySelectorAll('.ins-pick input:checked'), function(i){ return i.value; });
   savePlan(p); _insPick = false; renderInsights();
 }
-// Give a spend a category (label only, no money moves). Other spends with the same name and no category get it too.
+// Give a spend a category (label only, no money moves). Others with the same name and the same old category follow.
+// "Not mine" also offers older spends whose name contains this one ("Sam" finds "Given to Sam"), but only ones he has not sorted himself.
 function insSetCat(spendId, cat){
   if(!cat) return;
   var all = loadSpendData(), r = all.find(function(x){ return x.id === spendId; }); if(!r) return;
-  var name = String(r.label||'').trim().toLowerCase(), hit = {};
-  all.forEach(function(x){ if(x.id === spendId || (!x.category && String(x.label||'').trim().toLowerCase() === name)){ x.category = cat; hit[x.id] = true; } });
+  var low = function(x){ return String(x.label||'').trim().toLowerCase(); }, name = low(r), was = r.category || '', hit = {};
+  var put = function(x){ x.category = cat; hit[x.id] = true; };
+  all.forEach(function(x){ if(x.id === spendId || ((x.category||'') === was && low(x) === name)) put(x); });
+  if(cat === 'Not mine' && name.length > 2){
+    var more = all.filter(function(x){ return !hit[x.id] && (!x.category || x.category === 'Other') && low(x).indexOf(name) > -1; });
+    if(more.length && confirm(more.length + ' other spends have "' + r.label + '" in the name (' + fmtR(_insSum(more)) + '):\n\n' + more.map(function(x){ return x.date + '  ' + x.label + '  ' + fmtR(x.amount); }).join('\n') + '\n\nMark these as not yours too?')) more.forEach(put);
+  }
   saveSpendData(all);
   var cf = loadCFData();
   Object.keys(cf).forEach(function(mk){ ((cf[mk] && cf[mk].expenses) || []).forEach(function(e){ if(e.spendId && hit[e.spendId]) e.category = cat; }); });
-  saveCFData(cf); _spSaveMerchantCat(r.label, cat); renderInsights();
+  saveCFData(cf);
+  if(cat !== 'Not mine') _spSaveMerchantCat(r.label, cat);                   // never a silent default for the next spend
+  renderInsights();
 }
 function _insWhen(ds, today, auto){
   var n = _insDays(today, ds);
@@ -235,20 +249,21 @@ function renderInsights(){
   if(!box) return;
   var s = insSpending(), u = insUpcoming(s.today), goals = insGoals(s.today), safe = insSafe(s, u);
   var icons = {}; SP_CATEGORIES.forEach(function(c){ icons[c.id] = c.icon; });
-  window._insCats = s.cats.map(function(c){ return c.cat; });
+  var list = s.cats.concat(s.notMine.length ? [{ cat:'Not mine', amount:_insSum(s.notMine), prev:0, rows:s.notMine, pass:true }] : []);
+  window._insCats = list.map(function(c){ return c.cat; });
   var top = s.cats.length ? s.cats[0].amount : 1;
 
-  var cats = s.cats.map(function(c, i){
+  var cats = list.map(function(c, i){
     var open = !!_insOpen[c.cat], d = _insR2(c.amount - c.prev);
-    var note = !s.hasPrev || !s.samePoint || s.dayN < 4 || Math.abs(d) < 1 ? '' : (!c.prev ? 'Nothing by now last cycle' : fmtR(Math.abs(d)) + (d > 0 ? ' more' : ' less') + ' than last cycle by now');
+    var note = c.pass ? 'Not counted above' : !s.hasPrev || !s.samePoint || s.dayN < 4 || Math.abs(d) < 1 ? '' : (!c.prev ? 'Nothing by now last cycle' : fmtR(Math.abs(d)) + (d > 0 ? ' more' : ' less') + ' than last cycle by now');
     return '<div class="ins-cat"><button type="button" class="ins-cat-btn" aria-expanded="' + open + '" onclick="insToggle(' + i + ')">'
       + '<span class="ins-ic">' + (icons[c.cat] || '•') + '</span><span class="ins-cat-main"><span class="ins-line"><span>' + escHtml(c.cat) + '</span><b>' + fmtR(c.amount) + '</b></span>'
-      + '<span class="ins-bar"><i style="width:' + Math.max(2, c.amount / top * 100).toFixed(1) + '%"></i></span>'
+      + (c.pass ? '' : '<span class="ins-bar"><i style="width:' + Math.max(2, c.amount / top * 100).toFixed(1) + '%"></i></span>')
       + (note ? '<span class="ins-note">' + note + '</span>' : '') + '</span></button>'
       + (open ? '<div class="ins-tx">' + c.rows.map(function(r){
           var d1 = '<span class="ins-tx-d">' + _insFmt(r.date) + '</span>', b1 = '<b>' + fmtR(r.amount) + '</b>', inner = d1 + '<span class="ins-tx-l">' + escHtml(r.label) + '</span>' + b1;
-          if(r.spendId && c.cat === 'No category') return '<div>' + d1 + '<span class="ins-tx-l">' + escHtml(r.label) + '<select aria-label="Category for ' + escHtml(r.label) + '" onchange="insSetCat(\'' + _jsq(r.spendId) + '\',this.value)"><option value="">Pick a category</option>'
-            + SP_CATEGORIES.map(function(k){ return '<option value="' + k.id + '">' + k.icon + ' ' + k.label + '</option>'; }).join('') + '</select></span>' + b1 + '</div>';
+          if(r.spendId && (c.cat === 'No category' || c.cat === 'Other' || c.pass)) return '<div>' + d1 + '<span class="ins-tx-l">' + escHtml(r.label) + '<select aria-label="Category for ' + escHtml(r.label) + '" onchange="insSetCat(\'' + _jsq(r.spendId) + '\',this.value)"><option value="">' + (c.cat === 'No category' ? 'Pick a category' : 'Change category') + '</option>'
+            + SP_CATEGORIES.filter(function(k){ return k.id !== c.cat; }).map(function(k){ return '<option value="' + k.id + '">' + k.icon + ' ' + k.label + '</option>'; }).join('') + '</select></span>' + b1 + '</div>';
           return r.spendId ? '<button type="button" onclick="openSpend(\'' + _jsq(r.spendId) + '\')">' + inner + '</button>' : '<div>' + inner + '</div>';
         }).join('') + '</div>' : '') + '</div>';
   }).join('');
@@ -261,7 +276,7 @@ function renderInsights(){
   }).join('') + (shown.length < u.items.length ? '<button type="button" class="ins-more" onclick="_insAll=true;renderInsights()">Show all ' + u.items.length + '</button>' : '');
 
   var gl = goals.map(function(g){
-    var how = g.done || !g.cycles ? '' : (g.perCycle >= 0 ? 'Grew ' : 'Shrank ') + fmtR(Math.abs(g.perCycle)) + ' a cycle lately.';
+    var how = g.done || !g.cycles ? '' : !g.eta && g.perCycle > 0 ? 'Down ' + fmtR(-g.now) + ' this cycle.' : (g.perCycle >= 0 ? 'Grew ' : 'Shrank ') + fmtR(Math.abs(g.perCycle)) + ' a cycle lately.';
     var plan = g.planEta && g.planLeft !== g.left ? ' At your planned ' + fmtR(g.monthly) + ': ' + (g.planLeft > 120 ? 'more than 10 years' : _insDate(g.planEta).toLocaleDateString('en-ZA', { month:'long', year:'numeric' })) + '.' : '';
     return '<button type="button" class="ins-goal" onclick="_homeOpenPocket(\'' + _jsq(g.id) + '\')"><span class="ins-line"><span>' + escHtml(g.name) + '</span><b>' + insWhenText(g) + '</b></span>'
       + '<span class="ins-bar"><i style="width:' + g.pct.toFixed(1) + '%"></i></span><span class="ins-note">' + fmtR(g.bal) + ' of ' + fmtR(g.target) + '. ' + how + plan + '</span></button>';
@@ -287,7 +302,7 @@ function renderInsights(){
     +   (s.fixed > 0 ? '<p class="ins-foot">House money, debt and instalments: ' + fmtR(s.fixed) + ' on top of this.</p>' : '') + '</section>'
     + '<section class="ins-card"><h2>Goals</h2>' + (gl || '<p class="ins-empty">Set a target on a Plan card to see when you reach it.</p>') + '</section>'
     + (s.trend.length > 1 ? '<section class="ins-card"><h2>Rand a day</h2><p class="ins-sub">Day to day spending per cycle, by the month it starts</p><div class="ins-trend">' + trend + '</div></section>' : '')
-    + '</div><p class="ins-foot out">Loans to others, savings moves and money held for someone else are not counted as spending.</p>';
+    + '</div><p class="ins-foot out">Loans to others, savings moves and money marked "Not mine" are not counted as spending.</p>';
 }
 
 // Card on Home. Empty string when there is nothing to say yet.

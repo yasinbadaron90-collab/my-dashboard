@@ -738,26 +738,27 @@ function cpRefreshOpenStmt(){
   try{ const sc=document.getElementById('stmtCards'); if(sc&&sc.children.length) _generateStatementsWork(); }catch(e){}
 }
 // v156a: loans finished by a carpool payment or a credit, and how much cash of each: { loanId: amount }
-function _cpDirectLoans(passenger){
-  const o={}, all=borrowData[passenger]||[];
-  all.forEach(function(b){ if(b.settledBy==='credit_offset') o[b.id]=Number(b.amount||0); });
+function _cpDirectLoans(entries){
+  const o={}, all=(entries||[]).filter(function(b){ return b.type!=='repay'; });
+  all.forEach(function(b){ if(/_offset$/.test(b.settledBy||'')) o[b.id]=Number(b.amount||0); });
   try{ JSON.parse(lsGet('yb_carpool_payments_v1')||'[]').forEach(function(r){
-    if(r.passenger!==passenger||!(r.paidBorrowIds||[]).length) return;
+    if(!all.some(function(b){ return (r.paidBorrowIds||[]).indexOf(b.id)>-1; })) return;
     if(r.paidBorrowAmts){ Object.keys(r.paidBorrowAmts).forEach(function(id){ o[id]=r.paidBorrowAmts[id]; }); return; }
     // Older payments did not store it: what was collected minus the trips it covered, short part on the oldest loan.
     const ls=all.filter(function(b){ return r.paidBorrowIds.indexOf(b.id)>-1; }).sort(function(a,b){ return a.date<b.date?-1:1; });
     let trips=0;
-    (r.paidDates||[]).forEach(function(ds){ const e=((cpData[ds.slice(0,7)]||{})[ds]||{})[passenger]; if(e&&typeof e==='object') trips+=Number(e.amt||0); });
+    (r.paidDates||[]).forEach(function(ds){ const e=((cpData[ds.slice(0,7)]||{})[ds]||{})[r.passenger]; if(e&&typeof e==='object') trips+=Number(e.amt||0); });
     cpCreditsLoad().forEach(function(c){ if(c.srcPaymentId===r.id) trips+=Number(c.amount||0); });
     const cash=_cpR2(Number(r.amount||0)+Number(r.creditApplied||0)-trips), sum=ls.reduce(function(s,b){ return s+Number(b.amount||0); },0);
-    let gap=cash>0.005?Math.max(0,_cpR2(sum-cash)):0;
+    // v156c: no cash left after the trips = this payment only ticked a loan that was already repaid; nothing of it was new money
+    let gap=Math.max(0,_cpR2(sum-Math.max(0,cash)));
     ls.forEach(function(b){ const cut=Math.min(gap,Number(b.amount||0)); gap-=cut; o[b.id]=_cpR2(Number(b.amount||0)-cut); });
   }); }catch(e){}
   return o;
 }
 // v156a: loans on a statement: { borrowed, repaid, owing:{id:amount} } for loans dated in the range.
 function cpLoanTotals(passenger, from, to){
-  const all=(borrowData[passenger]||[]).filter(function(b){ return !b._deleted; }), ow=loanOwing(all,_cpDirectLoans(passenger));
+  const all=(borrowData[passenger]||[]).filter(function(b){ return !b._deleted; }), ow=loanOwing(all,_cpDirectLoans(all));
   let borrowed=0, owing=0; const byId={};
   all.forEach(function(b){
     if(b.type==='repay'||b.type==='iowe'||b.iOwe||!(b.date>=from&&b.date<=to)) return;

@@ -1,6 +1,6 @@
 {
- "ver": "v156b",
- "seq": 27,
+ "ver": "v156c",
+ "seq": 28,
  "minBinary": 18,
  "files": {
   "advisories.js": {
@@ -8,24 +8,24 @@
    "size": 25984
   },
   "app.css": {
-   "sha": "da7e9996c61db46935861af9d46e0ffabd9a22dc182499ae36733e87c5596a78",
-   "size": 59263
+   "sha": "636194ddb7cc068e3d1e9d76cb3e6bccd38aa09ef021fb6093922647d02cdbe4",
+   "size": 59352
   },
   "audit.js": {
    "sha": "bfd267961fa5d58b0dca542ee0a05f0f7692c85a70641c542a54d03242d2689a",
    "size": 66007
   },
   "borrow.js": {
-   "sha": "55c40da7710bd2f9b4bc293975be9e17dfde79f62f18e75c2ed59acbd993fa4f",
-   "size": 73256
+   "sha": "1f03cb5fad6f89b481c61d347742335e86359365371a6a46b7133f1213e50ac6",
+   "size": 73247
   },
   "calc.js": {
    "sha": "cd14483e0c6b5423dabdf3300236ee54becf5412f89a329adb0ce63189910851",
    "size": 10327
   },
   "carpool.js": {
-   "sha": "fff7877d16a86406746db340af995ae938c9761e4479eaf66d3389822590fade",
-   "size": 200111
+   "sha": "af39028aa8f321083f173be9e65a2f70d7d05f81f7294d22a0ea61f57a76da55",
+   "size": 200291
   },
   "cars.js": {
    "sha": "5d80beba742b162bf0be05fd1d6debf060226dd2a0febf96713ab58a6d21540c",
@@ -80,8 +80,8 @@
    "size": 2640
   },
   "insights.js": {
-   "sha": "9a95d25ae63d513109904c6f92feb5965fed3bcd9c44cbb9ebda425c2687a466",
-   "size": 24433
+   "sha": "670b675e929960d63f1d5c81a3d1406bb7ae48485f81fd5f894130be5841a7b1",
+   "size": 26228
   },
   "instalments.js": {
    "sha": "ef1de4b8c1a9a96c41b6e1b08efa89aaa888651ff2a4534ba12e535af73b4d7a",
@@ -100,8 +100,8 @@
    "size": 1063
   },
   "money.js": {
-   "sha": "139dcbec7d782841cd3aeb13b7bd5e37bd89b2a34cacb7686ee84270e2f20b28",
-   "size": 108708
+   "sha": "7759bef515b5defa5607117a7ac0375434ba28d1e4f5d02d37b6d380b1b3f44a",
+   "size": 106604
   },
   "moneyin.js": {
    "sha": "cffd2245990c2d0508458d12ed3892926b855da477bb6e5cea90219b619ccc11",
@@ -112,7 +112,7 @@
    "size": 16388
   },
   "native-bridge.js": {
-   "sha": "f28d95ac0f608054353caa706ecd9278f0c17490c870d2fa8a08f0e11dfa1496",
+   "sha": "c16f1ea61a7d7b276f6b601afacdeeacc495e3d2e10ec7ecd875a23facd83772",
    "size": 18879
   },
   "odin.js": {
@@ -160,8 +160,8 @@
    "size": 54784
   },
   "spend.js": {
-   "sha": "d0606acf8a4311c6235a1940727a685ca711fc75e741bc963aa306f787ab66d9",
-   "size": 25511
+   "sha": "4e36fb880d25042cef0eba39ef26f1b18c5037c9bafd7c1db2538c8f1d94fc99",
+   "size": 25722
   }
  }
 }

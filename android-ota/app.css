@@ -827,6 +827,7 @@ body:has(#ybOtaItem.yb-upd-dot) .more-row[data-ota]::after{content:"";position:a
 #page-insights,.ins-home{--up:#ff5c80;--down:var(--accent);--warn:#f2a830;}
 :root.light #page-insights,:root.light .ins-home{--up:#c2103f;--down:#3f7300;--warn:#8a5a00;}
 .ins-grid{display:grid;gap:14px;}
+.ins-grid>*{min-width:0;}   /* v156c: an open category picker must not widen the page */
 .ins-card,.ins-home{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;color:var(--text);font-family:var(--font-text);font-size:15px;}
 .ins-card h2{font-family:var(--font-text);font-weight:700;font-size:16px;margin:0 0 6px;}
 .ins-big,.ins-home-big{font-family:'Syne',sans-serif;font-weight:800;font-size:32px;line-height:1.15;letter-spacing:-.5px;}
