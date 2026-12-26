@@ -1410,11 +1410,11 @@ function checkReminders(){
         var debitDate = new Date(yM2M, mM2M, Math.min(p.debitDay, lastDayM2M));
         var diffM2M = Math.round((debitDate - today)/86400000);
         if(diffM2M < 0){
-          alerts.push({ icon:'💳', msg: p.desc+' ('+p.provider+') payment '+fmtR(p.amt)+' is <strong style="color:#f23060;">OVERDUE</strong>', level:'red' });
+          alerts.push({ icon:'💳', msg: p.desc+(p.provider ? ' ('+p.provider+')' : '')+' payment '+fmtR(p.amt)+' is <strong style="color:#f23060;">OVERDUE</strong>', level:'red' });
         } else if(diffM2M <= 5){
           var lvlM2M = diffM2M <= 1 ? 'red' : 'amber';
           var whenM2M = diffM2M === 0 ? 'TODAY' : (diffM2M === 1 ? 'TOMORROW' : 'in '+diffM2M+' days');
-          alerts.push({ icon:'💳', msg: p.desc+' ('+p.provider+') payment '+fmtR(p.amt)+' debits <strong style="color:'+(lvlM2M==='red'?'#f23060':'#f2a830')+';">'+whenM2M+'</strong>', level: lvlM2M });
+          alerts.push({ icon:'💳', msg: p.desc+(p.provider ? ' ('+p.provider+')' : '')+' payment '+fmtR(p.amt)+' debits <strong style="color:'+(lvlM2M==='red'?'#f23060':'#f2a830')+';">'+whenM2M+'</strong>', level: lvlM2M });
         }
         return;
       }
@@ -1423,9 +1423,9 @@ function checkReminders(){
         if(paidIdxs.indexOf(i) > -1) return;
         var diff2 = daysUntil(ds);
         if(diff2 !== null && diff2 >= 0 && diff2 <= 7){
-          alerts.push({ icon:'💳', msg: p.desc+' ('+p.provider+') payment '+fmtR(p.amt)+' due in <strong style="color:#f2a830;">'+diff2+' days</strong>', level:'amber' });
+          alerts.push({ icon:'💳', msg: p.desc+(p.provider ? ' ('+p.provider+')' : '')+' payment '+fmtR(p.amt)+' due in <strong style="color:#f2a830;">'+diff2+' days</strong>', level:'amber' });
         } else if(diff2 !== null && diff2 < 0){
-          alerts.push({ icon:'💳', msg: p.desc+' ('+p.provider+') payment '+fmtR(p.amt)+' is <strong style="color:#f23060;">OVERDUE</strong>', level:'red' });
+          alerts.push({ icon:'💳', msg: p.desc+(p.provider ? ' ('+p.provider+')' : '')+' payment '+fmtR(p.amt)+' is <strong style="color:#f23060;">OVERDUE</strong>', level:'red' });
         }
       });
     });
@@ -1476,15 +1476,14 @@ function checkReminders(){
   var old = document.getElementById('reminderBanner');
   if(old) old.remove();
 
-  var banner = document.createElement('div');
+  // v156a: one line under the search bar that scrolls with the page; tap to open. It used to be fixed on top
+  // of every screen and covered the first 200px (the total on Home).
+  var banner = document.createElement('details');
   banner.id = 'reminderBanner';
-  banner.style.cssText = 'position:fixed;top:50px;left:0;right:0;z-index:400;background:#0a0a0a;border-bottom:2px solid #f23060;padding:0;';
+  banner.className = 'rem' + (visibleAlerts.some(function(a){ return a.level === 'red'; }) ? ' red' : '');
 
   var rows = visibleAlerts.map(function(a){
-    return '<div style="display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid #2a2a2a;font-size:11px;letter-spacing:0.5px;">'
-      +'<span style="font-size:16px;flex-shrink:0;">'+a.icon+'</span>'
-      +'<span style="color:#efefef;flex:1;">'+a.msg+'</span>'
-      +'</div>';
+    return '<div class="rem-row"><span>'+a.icon+'</span><span>'+a.msg+'</span></div>';
   }).join('');
 
   function _reminderSnooze(days){
@@ -1508,19 +1507,14 @@ function checkReminders(){
   window._reminderSnoozeCars = _reminderSnoozeCars;
   window._reminderSnoozeSchool = _reminderSnoozeSchool;
 
-  banner.innerHTML =
-    '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 16px;background:#1a0000;border-bottom:1px solid #3a0000;flex-wrap:wrap;gap:6px;">'
-      +'<span style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#f23060;font-weight:700;">⚠ '+totalCount+' Reminder'+(totalCount>1?'s':'')+'</span>'
-      +'<div style="display:flex;gap:6px;align-items:center;">'
-        +'<button onclick="_reminderSnooze(1)" style="background:none;border:1px solid #3a0000;border-radius:6px;color:#888;font-size:11px;padding:3px 8px;cursor:pointer;font-family:\'DM Mono\',monospace;letter-spacing:1px;">😴 1 day</button>'
-        +'<button onclick="_reminderSnooze(3)" style="background:none;border:1px solid #3a0000;border-radius:6px;color:#888;font-size:11px;padding:3px 8px;cursor:pointer;font-family:\'DM Mono\',monospace;letter-spacing:1px;">3 days</button>'
-        +'<button onclick="_reminderSnooze(7)" style="background:none;border:1px solid #3a0000;border-radius:6px;color:#888;font-size:11px;padding:3px 8px;cursor:pointer;font-family:\'DM Mono\',monospace;letter-spacing:1px;">1 week</button>'
-        +'<button onclick="_reminderSnooze(0)" style="background:none;border:1px solid #3a0000;border-radius:6px;color:#f23060;font-size:11px;padding:3px 10px;cursor:pointer;font-family:\'DM Mono\',monospace;letter-spacing:1px;">✕ today</button>'
-      +'</div>'
-    +'</div>'
-    +rows;
+  var first = visibleAlerts.find(function(a){ return a.level === 'red'; }) || visibleAlerts[0];
+  banner.innerHTML = '<summary><b>'+totalCount+'</b><span>'+first.msg+'</span><i aria-hidden="true">▾</i></summary>'
+    + rows
+    + '<div class="rem-snooze"><span>Hide for</span>'
+    + [[0,'today'],[1,'1 day'],[3,'3 days'],[7,'1 week']].map(function(o){ return '<button type="button" onclick="_reminderSnooze('+o[0]+')">'+o[1]+'</button>'; }).join('') + '</div>';
 
-  document.body.appendChild(banner);
+  var after = document.getElementById('groupBar');
+  after.parentNode.insertBefore(banner, after.nextSibling);
 }
 
 /* ══════════════════════════════════ */

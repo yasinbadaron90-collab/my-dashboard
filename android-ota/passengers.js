@@ -280,7 +280,32 @@ function migratePassengerName(oldName, newName){
         lsSet(BORROW_KEY, JSON.stringify(borrows));
       }
     }
+    if(typeof loadBorrows === 'function') loadBorrows();   // v156a: a stale copy in memory wrote the old name back
   } catch(e){ console.warn('migratePassengerName borrows error:', e); }
+
+  // v156a: credits, payments, loans, repayments and cash refunds also store the name
+  [['yb_cp_credits_v1','passenger'],['yb_carpool_payments_v1','passenger'],['yb_lends_v1','passenger'],['yb_repayments_v1','passenger']].forEach(function(k){
+    try {
+      var a = JSON.parse(lsGet(k[0])||'[]'), hit = false;
+      a.forEach(function(r){
+        if(!r || r.isExternal || (k[0] === 'yb_lends_v1' && !r.isCarpool) || r[k[1]] !== oldName) return;
+        r[k[1]] = newName; if(r.personName === oldName) r.personName = newName; hit = true;
+      });
+      if(hit) lsSet(k[0], JSON.stringify(a));
+    } catch(e){ console.warn('migratePassengerName ' + k[0], e); }
+  });
+  try {
+    var sp = JSON.parse(lsGet('yb_spend_v1')||'[]'), spHit = false;
+    sp.forEach(function(r){ if(r.creditRefund && r.creditRefund.passenger === oldName){ r.creditRefund.passenger = newName; spHit = true; } });
+    if(spHit) lsSet('yb_spend_v1', JSON.stringify(sp));
+    var arch = JSON.parse(lsGet('yb_carpool_archived')||'[]'), ai = arch.indexOf(oldName);
+    if(ai > -1){ arch[ai] = newName; lsSet('yb_carpool_archived', JSON.stringify(arch)); }
+    var fHit = false;
+    funds.forEach(function(f){ (f.deposits||[]).forEach(function(d){
+      if(typeof d.borrowEntryId === 'string' && d.borrowEntryId.indexOf(oldName + ':') === 0){ d.borrowEntryId = newName + d.borrowEntryId.slice(oldName.length); fHit = true; }
+    }); });
+    if(fHit) saveFunds();
+  } catch(e){ console.warn('migratePassengerName links error:', e); }
 }
 
 // ── Initial load — runs as soon as this script executes ──

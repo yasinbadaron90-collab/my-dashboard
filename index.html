@@ -587,7 +587,7 @@ function _showUpdateToast(worker){
         <button type="button" id="cfBankAbsa" onclick="setCfBank('Absa',this)" style="flex:1;padding:10px 4px;border-radius:6px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1.5px;cursor:pointer;border:1px solid var(--border);background:none;color:var(--muted);">🏦 Absa</button>
       </div>
     </div>
-    <div class="field">
+    <div class="field" id="cfRecurField" style="display:none;">
       <label>Recurring?</label>
       <div style="display:flex;gap:8px;margin-top:4px;">
         <button type="button" id="cfRecurYes" onclick="setCfRecur(true,this)" style="flex:1;padding:8px;border-radius:6px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1.5px;cursor:pointer;border:1px solid var(--accent);background:#1a2e00;color:var(--accent);">Monthly</button>
@@ -597,7 +597,7 @@ function _showUpdateToast(worker){
     <input type="hidden" id="cfEntryBank" value="FNB"/>
     <input type="hidden" id="cfEntryType" value="income"/>
     <input type="hidden" id="cfEntryId"/>
-    <input type="hidden" id="cfEntryRecur" value="true"/>
+    <input type="hidden" id="cfEntryRecur" value="false"/>
     <div class="modal-btns">
       <button class="btn ghost" onclick="closeModal('cfEntryModal')">Cancel</button>
       <button class="btn primary" onclick="saveCfEntry()">Save</button>
@@ -2347,6 +2347,11 @@ function _showUpdateToast(worker){
   <div id="homeContent"></div>
 </div>
 
+<!-- ══ INSIGHTS PAGE (v156a, insights.js) ══ -->
+<div class="page" id="page-insights" style="padding:20px 16px 80px;">
+  <div id="insightsContent"></div>
+</div>
+
 <!-- ══ ODIN COMMAND CENTRE PAGE ══ -->
 <div class="page" id="page-odin" style="padding:0 0 80px;">
 
@@ -2355,7 +2360,7 @@ function _showUpdateToast(worker){
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px;">
       <span style="font-size:28px;">🧠</span>
       <div>
-        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:20px;color:var(--accent);display:inline-flex;align-items:center;">Odin <button class="info-btn" onclick="openInfo('Odin', 'Odin is your watcher — looks across everything in the app and surfaces what needs your attention.\n\nUpcoming debits, services due, money owed to you, deficits — anything Odin spots gets a red, amber, or green alert.\n\nAsk Odin anything by tapping the chat icon — it can answer questions about your own data.')">ⓘ</button></div>
+        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:20px;color:var(--accent);display:inline-flex;align-items:center;">Odin <button class="info-btn" onclick="openInfo('Odin', 'Odin is your watcher — looks across everything in the app and surfaces what needs your attention.\n\nUpcoming debits, services due, money owed to you, deficits — anything Odin spots gets a red, amber, or green alert.')">ⓘ</button></div>
         <div style="font-size:11px;color:#5a8800;letter-spacing:1.5px;text-transform:uppercase;">Command Centre</div>
       </div>
     </div>
@@ -2783,6 +2788,7 @@ function _showUpdateToast(worker){
 </div>
 
   <script src="move.js"></script>
+  <script src="insights.js"></script>
   <script src="inbox.js"></script>
 
   <!-- ════════════════════════════════════════════════════════════════ -->

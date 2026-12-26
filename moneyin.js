@@ -947,6 +947,16 @@ function saveMoneyIn(){
     return;
   }
 
+  // v156a: a split whose pocket is gone was dropped silently, leaving that money on the bank
+  var _gone = Object.keys(_miState.splits).filter(function(k){ return _miState.splits[k] > 0 && !funds.some(function(f){ return f.id === k; }); });
+  if(_gone.length){
+    var _goneAmt = _gone.reduce(function(s,k){ return s + _miState.splits[k]; }, 0);
+    alert(fmtR(_goneAmt) + ' of this Money In went to a pocket that was deleted. Place that amount in another pocket first.');
+    _gone.forEach(function(k){ delete _miState.splits[k]; });
+    _miRenderPocketSplit();
+    return;
+  }
+
   // If editing, reverse the old record first
   if(_miState.editingId){
     _moneyInReverse(_miState.editingId, { silent:true });
@@ -1048,7 +1058,8 @@ function saveMoneyIn(){
         sourceId: fundId,
         sourceCardName: f.name,
         note: 'Money In · ' + (rec.note || rec.date),
-        destBank: rec.sourceBank
+        destBank: rec.sourceBank,
+        moneyInId: miId   // v156a: locks the row to this Money In
       });
     }catch(e){ console.warn('[moneyin] postToCF failed', e); }
 

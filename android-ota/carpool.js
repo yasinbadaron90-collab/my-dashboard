@@ -689,14 +689,7 @@ function setTripSelect(sel){
   let _newAmt=0;
   if(val!=='absent') _newAmt=parseInt(val.split('_')[0]);
   if(_old.paid && _old.amt>0 && _newAmt<_old.amt){
-    const _diff=_old.amt-_newAmt;
-    const _lbl=new Date(ds+'T00:00:00').toLocaleDateString('en-ZA',{weekday:'short',day:'2-digit',month:'short'});
-    if(!confirm(_lbl+' is already paid ('+fmtR(_old.amt)+').\n\nReduce it to '+fmtR(_newAmt)+' and store '+fmtR(_diff)+' as credit for '+p+'?\n\nOK = store credit. Cancel = leave the day unchanged.')){
-      renderCarpool(); return;
-    }
-    let _src=null;
-    try{ _src=(JSON.parse(lsGet('yb_carpool_payments_v1')||'[]').find(function(r){ return r.passenger===p && (r.paidDates||[]).indexOf(ds)>-1; })||{}).id||null; }catch(e){}
-    cpCreditAdd(p,_diff,(_newAmt===0?'Off day ':'Part day ')+_lbl,[ds],_src);
+    if(!cpReducePaidDay(p, ds, _old.amt, _newAmt)){ renderCarpool(); return; }
     cpData[mk][ds][p]={amt:_newAmt,paid:true};   // stays paid: the cash for it was already received
     styleSelect(sel, _newAmt+'_paid');
     saveCP();
@@ -714,14 +707,74 @@ function setTripSelect(sel){
   styleSelect(sel, val);
   saveCP();
   renderCarpool();
+  cpRefreshOpenStmt();
 }
 
 
 
 function setNote(inp){
   const ds=inp.getAttribute('data-date');
-  getDay(ds).notes=inp.value;
+  // v156a: keep the day's own month, and never fill in fares (a note on an empty day billed everyone a full trip)
+  const mk=ds.slice(0,7);
+  if(!cpData[mk]) cpData[mk]={};
+  if(!cpData[mk][ds]) cpData[mk][ds]={notes:''};
+  cpData[mk][ds].notes=inp.value;
   saveCP();
+}
+
+// v156a: a paid day becomes smaller. Ask, then keep the difference as credit. Used by the week table and Quick entry.
+// Returns true when the credit was stored (the day stays paid at the new amount), false to leave the day as it was.
+function cpReducePaidDay(p, ds, oldAmt, newAmt){
+  const diff=_cpR2(oldAmt-newAmt);
+  const lbl=new Date(ds+'T00:00:00').toLocaleDateString('en-ZA',{weekday:'short',day:'2-digit',month:'short'});
+  if(!confirm(lbl+' is already paid ('+fmtR(oldAmt)+').\n\nReduce it to '+fmtR(newAmt)+' and store '+fmtR(diff)+' as credit for '+p+'?\n\nOK = store credit. Cancel = leave the day unchanged.')) return false;
+  let src=null;
+  try{ src=(JSON.parse(lsGet('yb_carpool_payments_v1')||'[]').find(function(r){ return r.passenger===p && (r.paidDates||[]).indexOf(ds)>-1; })||{}).id||null; }catch(e){}
+  cpCreditAdd(p,diff,(newAmt===0?'Off day ':'Part day ')+lbl,[ds],src);
+  return true;
+}
+// v156a: redraw an open statement after the grid changed, so Mark Paid never works from old numbers
+function cpRefreshOpenStmt(){
+  try{ const sc=document.getElementById('stmtCards'); if(sc&&sc.children.length) _generateStatementsWork(); }catch(e){}
+}
+// v156a: loans finished by a carpool payment or a credit, and how much cash of each: { loanId: amount }
+function _cpDirectLoans(passenger){
+  const o={}, all=borrowData[passenger]||[];
+  all.forEach(function(b){ if(b.settledBy==='credit_offset') o[b.id]=Number(b.amount||0); });
+  try{ JSON.parse(lsGet('yb_carpool_payments_v1')||'[]').forEach(function(r){
+    if(r.passenger!==passenger||!(r.paidBorrowIds||[]).length) return;
+    if(r.paidBorrowAmts){ Object.keys(r.paidBorrowAmts).forEach(function(id){ o[id]=r.paidBorrowAmts[id]; }); return; }
+    // Older payments did not store it: what was collected minus the trips it covered, short part on the oldest loan.
+    const ls=all.filter(function(b){ return r.paidBorrowIds.indexOf(b.id)>-1; }).sort(function(a,b){ return a.date<b.date?-1:1; });
+    let trips=0;
+    (r.paidDates||[]).forEach(function(ds){ const e=((cpData[ds.slice(0,7)]||{})[ds]||{})[passenger]; if(e&&typeof e==='object') trips+=Number(e.amt||0); });
+    cpCreditsLoad().forEach(function(c){ if(c.srcPaymentId===r.id) trips+=Number(c.amount||0); });
+    const cash=_cpR2(Number(r.amount||0)+Number(r.creditApplied||0)-trips), sum=ls.reduce(function(s,b){ return s+Number(b.amount||0); },0);
+    let gap=cash>0.005?Math.max(0,_cpR2(sum-cash)):0;
+    ls.forEach(function(b){ const cut=Math.min(gap,Number(b.amount||0)); gap-=cut; o[b.id]=_cpR2(Number(b.amount||0)-cut); });
+  }); }catch(e){}
+  return o;
+}
+// v156a: loans on a statement: { borrowed, repaid, owing:{id:amount} } for loans dated in the range.
+function cpLoanTotals(passenger, from, to){
+  const all=(borrowData[passenger]||[]).filter(function(b){ return !b._deleted; }), ow=loanOwing(all,_cpDirectLoans(passenger));
+  let borrowed=0, owing=0; const byId={};
+  all.forEach(function(b){
+    if(b.type==='repay'||b.type==='iowe'||b.iOwe||!(b.date>=from&&b.date<=to)) return;
+    borrowed+=Number(b.amount||0); owing+=ow[b.id]||0; if(ow[b.id]>0.005) byId[b.id]=ow[b.id];
+  });
+  return { borrowed:_cpR2(borrowed), repaid:_cpR2(borrowed-owing), owing:byId };
+}
+// Unpaid weekday trips in a range, the same days the statement lists: [{ds, amt}]
+function cpUnpaidTrips(passenger, from, to){
+  const out=[];
+  Object.keys(cpData).forEach(function(mk){ Object.keys(cpData[mk]||{}).forEach(function(ds){
+    if(ds<from||ds>to||ds.slice(0,7)!==mk) return;
+    const wd=new Date(ds+'T00:00:00').getDay(); if(wd===0||wd===6) return;
+    const e=cpData[mk][ds]&&cpData[mk][ds][passenger];
+    if(e&&typeof e==='object'&&!e.paid&&e.amt>0) out.push({ds:ds,amt:e.amt});
+  }); });
+  return out;
 }
 
 // CAR FUND TRANSACTIONS
@@ -948,26 +1001,20 @@ function _generateStatementsWork(){
 
     // Borrow entries within date range — sorted by date ascending
     const borrows=(borrowData[passenger]||[])
-      .filter(function(b){return b.date>=from&&b.date<=to;})
+      .filter(function(b){return b.date>=from&&b.date<=to&&!b._deleted&&!b.iOwe&&b.type!=='iowe';})
       .sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0;});
-    let borrowTotal=0,borrowPaid=0;
-    borrows.forEach(function(b){
-      if(b.type==='repay'){
-        borrowPaid += Number(b.amount||0);
-      } else {
-        borrowTotal += Number(b.amount||0);
-        if(b.paid) borrowPaid += Number(b.amount||0);
-      }
-    });
-    const borrowOwing=borrowTotal-borrowPaid;
+    // v156a: was adding up repayments AND loans ticked paid, so a repaid loan came off her bill twice
+    const _lt=cpLoanTotals(passenger,from,to);
+    const borrowTotal=_lt.borrowed,borrowPaid=_lt.repaid;
+    const borrowOwing=_cpR2(borrowTotal-borrowPaid);
     const borrowRows=borrows.map(function(b){
       if(b.type==='repay'){
         return '<div class="stmt-row" style="background:#0a0e18;">'
           +'<span class="stmt-day">'+b.date+(b.note?' · '+b.note:'')+'</span>'
           +'<span style="display:flex;align-items:center;gap:6px;">'
           +'<span style="color:#7090f0;font-weight:500;">↩ -'+fmtR(b.amount)+' paid</span>'
-          +'<span onclick="openEditBorrowModal(\''+passenger+'\',\''+b.id+'\')" style="cursor:pointer;color:var(--muted);font-size:14px;" title="Edit">✏️</span>'
-          +'<span onclick="deleteBorrowEntry(\''+passenger+'\',\''+b.id+'\')" style="cursor:pointer;color:var(--muted);font-size:14px;" title="Delete">🗑</span>'
+          +'<span onclick="openEditBorrowModal(\''+_jsq(passenger)+'\',\''+b.id+'\')" style="cursor:pointer;color:var(--muted);font-size:14px;" title="Edit">✏️</span>'
+          +'<span onclick="deleteBorrowEntry(\''+_jsq(passenger)+'\',\''+b.id+'\')" style="cursor:pointer;color:var(--muted);font-size:14px;" title="Delete">🗑</span>'
           +'</span>'
           +'</div>';
       }
@@ -975,8 +1022,8 @@ function _generateStatementsWork(){
         +'<span class="stmt-day">'+b.date+(b.note?' · '+b.note:'')+'</span>'
         +'<span style="display:flex;align-items:center;gap:6px;">'
         +'<span class="stmt-borrow">💸 '+fmtR(b.amount)+(b.paid?' ✓':' ⏳')+'</span>'
-        +'<span onclick="openEditBorrowModal(\''+passenger+'\',\''+b.id+'\')" style="cursor:pointer;color:var(--muted);font-size:14px;" title="Edit">✏️</span>'
-        +'<span onclick="deleteBorrowEntry(\''+passenger+'\',\''+b.id+'\')" style="cursor:pointer;color:var(--muted);font-size:14px;" title="Delete">🗑</span>'
+        +'<span onclick="openEditBorrowModal(\''+_jsq(passenger)+'\',\''+b.id+'\')" style="cursor:pointer;color:var(--muted);font-size:14px;" title="Edit">✏️</span>'
+        +'<span onclick="deleteBorrowEntry(\''+_jsq(passenger)+'\',\''+b.id+'\')" style="cursor:pointer;color:var(--muted);font-size:14px;" title="Delete">🗑</span>'
         +'</span>'
         +'</div>';
     }).join('');
@@ -1267,6 +1314,7 @@ function buildPDF(passenger,from,to,totalAmt,tripData,borrowData,tripTotal,borro
   doc.save('Statement_'+passenger+'_'+from+'_to_'+to+'.pdf');
 }
 // ══ PAY DESTINATION SYSTEM ══
+var _payDestRange = null;   // v156a: dates of the statement being paid (the date boxes may have changed since)
 function openPayDestModal(btn){
   const card = btn.closest('.stmt-card');
   if(!card || !card._stmtMeta) return;
@@ -1283,6 +1331,7 @@ function openPayDestModal(btn){
   document.getElementById('payDestBorrowOwing').value = borrowOwing;
   document.getElementById('payDestTotal').value = totalOwing;
   document.getElementById('payDestChoice').value = '';
+  _payDestRange = { from: meta.from, to: meta.to };   // v156a
 
   // Summary
   const summaryEl = document.getElementById('payDestSummary');
@@ -1374,8 +1423,7 @@ function openPayDestModal(btn){
   // current or future pocket uses.
   optionsEl.appendChild(buildDestOption('cashflow', '📥 Cash Flow Only', 'Record as income — no fund deposit', '#7090f0'));
 
-  // Split option
-  optionsEl.appendChild(buildDestOption('split', '✂️ Split Between Funds', 'Divide the amount across multiple destinations', '#888'));
+  // v156a: "Split Between Funds" removed. It ticked everything paid but saved no money and no record, so it could not be undone.
 
   document.getElementById('payDestModal').classList.add('active');
 }
@@ -1410,6 +1458,16 @@ function confirmPayDest(){
   const passenger = document.getElementById('payDestPassenger').value;
   const tripOwing = parseFloat(document.getElementById('payDestTripOwing').value) || 0;
   const borrowOwing = parseFloat(document.getElementById('payDestBorrowOwing').value) || 0;
+  // v156a: the days or loans changed after this statement was drawn: redraw instead of collecting an old total
+  const _rg = _payDestRange || { from: document.getElementById('stmtFrom').value, to: document.getElementById('stmtTo').value };
+  const _trips = cpUnpaidTrips(passenger, _rg.from, _rg.to);
+  const _lnow = cpLoanTotals(passenger, _rg.from, _rg.to);
+  if(Math.abs(_trips.reduce(function(s,t){ return s + t.amt; }, 0) - tripOwing) > 0.005 || Math.abs((_lnow.borrowed - _lnow.repaid) - borrowOwing) > 0.005){
+    closeModal('payDestModal');
+    alert(passenger + '\'s trips or loans changed after this statement was made. It is being redrawn, please check the new total.');
+    generateStatements();
+    return;
+  }
   // v151e — recompute credit at confirm time (never trust a stale hidden field):
   // cash to collect = trips + borrows − open credit (capped at what she owes).
   const _grossOwing = _cpR2(tripOwing + borrowOwing);
@@ -1438,21 +1496,11 @@ function confirmPayDest(){
   // 1. Mark carpool trips as paid in the current statement range
   var _markedDates = [];
   if(tripOwing > 0){
-    const from = document.querySelector('#stmtFrom') ? document.querySelector('#stmtFrom').value : null;
-    const to   = document.querySelector('#stmtTo')   ? document.querySelector('#stmtTo').value   : null;
-    if(from && to){
-      Object.keys(cpData).forEach(function(mk){
-        Object.keys(cpData[mk]).forEach(function(ds){
-          if(ds < from || ds > to) return;
-          const dd = cpData[mk][ds];
-          if(dd && dd[passenger] && typeof dd[passenger]==='object' && !dd[passenger].paid && dd[passenger].amt > 0){
-            dd[passenger].paid = true;
-            _markedDates.push(ds);
-          }
-        });
-      });
-      saveCP();
-    }
+    _trips.forEach(function(t){
+      cpData[t.ds.slice(0,7)][t.ds][passenger].paid = true;
+      _markedDates.push(t.ds);
+    });
+    saveCP();
   }
 
   // ── SMART NOTE (2026-05-23) ──────────────────────────────────────
@@ -1501,6 +1549,7 @@ function confirmPayDest(){
   var pocketDepositId = null;
   var pocketDepositFundId = null;
   var paidBorrowIds = [];
+  var paidBorrowAmts = {};   // v156a: cash part of each loan (the rest was a part repayment before)
 
   // Spend the credit now so every path below (incl. split) sees it used once.
   var creditUses = creditApplied > 0.005 ? cpCreditConsume(passenger, creditApplied, cpPmtId) : [];
@@ -1515,13 +1564,13 @@ function confirmPayDest(){
   // money behind that one, caught by Self-Audit's "Paid flags with real
   // backing" check. Now scoped to the same statement date range as trips.
   if(borrowOwing > 0 && borrowData[passenger]){
-    var _bFrom = document.querySelector('#stmtFrom') ? document.querySelector('#stmtFrom').value : null;
-    var _bTo   = document.querySelector('#stmtTo')   ? document.querySelector('#stmtTo').value   : null;
+    var _bFrom = _rg.from, _bTo = _rg.to;
     borrowData[passenger].forEach(function(b){
       if(_bFrom && _bTo && (b.date < _bFrom || b.date > _bTo)) return; // outside this statement — leave untouched
-      if(b.type !== 'repay' && !b.paid){
+      if(b.type !== 'repay' && b.type !== 'iowe' && !b.iOwe && !b.paid){
         b.paid = true;
         paidBorrowIds.push(b.id);
+        paidBorrowAmts[b.id] = _lnow.owing[b.id] || 0;
       }
     });
     saveBorrows();
@@ -1559,17 +1608,6 @@ function confirmPayDest(){
       if(saveCFData) saveCFData(data);
     }
 
-  } else if(choice === 'split'){
-    // For split, just close and let user manually deposit — show a toast guide
-    closeModal('payDestModal');
-    const toast = document.createElement('div');
-    toast.style.cssText = 'position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#0d1228;border:1px solid #7090f0;border-radius:10px;padding:12px 20px;z-index:9999;font-family:DM Mono,monospace;font-size:11px;color:#7090f0;letter-spacing:1px;text-align:center;max-width:300px;';
-    toast.textContent = 'Trips & borrows marked paid. Manually deposit '+fmtR(totalOwing)+' across your chosen funds.';
-    document.body.appendChild(toast);
-    setTimeout(function(){ toast.remove(); }, 5000);
-    renderCarpool();
-    generateStatements();
-    return;
   }
 
   // ── SAVE CARPOOL PAYMENT MASTER RECORD ───────────────────────────
@@ -1591,6 +1629,7 @@ function confirmPayDest(){
       destChoice: choice,
       paidDates: _markedDates.slice(),       // dates we marked paid
       paidBorrowIds: paidBorrowIds.slice(),  // borrow ids we marked paid
+      paidBorrowAmts: paidBorrowAmts,        // v156a
       creditApplied: creditApplied,          // v151e — credit deducted from what was collected
       creditUses: creditUses,                // v151e — [{id, amount}] so reverse can re-open it
       cfIncomeId: cfIncomeId,
@@ -1609,7 +1648,7 @@ function confirmPayDest(){
   // maint card) → bank goes DOWN by totalOwing (doorway out).
   // Net effect on bank baseline: R0. The money lives where it was sent.
   // Reverse function already symmetric — undoes the +totalOwing leg.
-  if(choice !== 'split' && choice !== 'credit' && totalOwing > 0.005 && typeof window._adjustBaselineForBank === 'function'){
+  if(choice !== 'credit' && totalOwing > 0.005 && typeof window._adjustBaselineForBank === 'function'){
     window._adjustBaselineForBank(destBank, totalOwing);       // doorway IN  (+)
     // Doorway OUT: only when the money LEAVES the bank to a pocket/fund/
     // maint card. If choice === 'cashflow' the money stays in the bank as
@@ -1681,6 +1720,15 @@ function _carpoolPaymentReverse(cpPmtId, opts){
   try { allPmts = JSON.parse(lsGet('yb_carpool_payments_v1')||'[]'); } catch(e){}
   var rec = allPmts.find(function(r){ return r.id === cpPmtId; });
   if(!rec) return false;
+
+  // v156a: credits that came out of this payment (a paid day made smaller later) go with it. If one was
+  // already used or refunded, that has to be undone first, else she would get the same money twice.
+  var _fromThis = cpCreditsLoad().filter(function(c){ return c.srcPaymentId === cpPmtId; });
+  if(_fromThis.some(function(c){ return (c.uses||[]).length; })){
+    alert('Part of this payment became a credit that ' + rec.passenger + ' already used. Undo that payment or refund first.');
+    return false;
+  }
+  if(_fromThis.length) cpCreditsSave(cpCreditsLoad().filter(function(c){ return c.srcPaymentId !== cpPmtId; }));
 
   // 1. Un-mark the trips
   if(rec.paidDates && rec.paidDates.length && typeof cpData !== 'undefined'){

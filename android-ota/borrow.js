@@ -397,6 +397,7 @@ function openEditBorrowModal(passenger, entryId){
   const entries = borrowData[passenger] || [];
   const entry = entries.find(function(e){ return e.id === entryId; });
   if(!entry) return;
+  if(_repayGuard(entry, 'edit')) return;   // v156a
   document.getElementById('editBorrowPassenger').value  = passenger;
   document.getElementById('editBorrowId').value         = entryId;
   document.getElementById('editBorrowAmt').value        = entry.amount;
@@ -407,9 +408,45 @@ function openEditBorrowModal(passenger, entryId){
 }
 
 
+// v156a: a repayment is one record in four places (repay entry, pocket, Cash Flow, loan ticked paid).
+// Editing or deleting only the entry left the pocket holding the money and the loan still ticked. Both now go
+// through _repaymentReverse. Returns true when it took over; false for old entries with no live record.
+function _repayLocked(rec){
+  // A part repayment whose loan was then finished by Mark Paid: that payment only collected the rest, so it has to go first.
+  if(rec.isExternal) return false;
+  var mine = borrowData[rec.passenger] || [], dir = _cpDirectLoans(rec.passenger);
+  var left = Number(rec.amount||0) - mine.reduce(function(s, l){ return s + ((rec.origBorrowFlipIds||[]).indexOf(l.id) > -1 ? Number(l.amount||0) : 0); }, 0);
+  if(!(left > 0.005 && mine.some(function(l){ return l.paid && dir[l.id] != null && dir[l.id] < Number(l.amount||0) - 0.005; }))) return false;
+  alert('This repayment paid part of a loan that a carpool payment then finished. Undo that carpool payment first, then this one.');
+  return true;
+}
+function _repayGuard(entry, mode){
+  if(!entry || !entry.repayId) return false;
+  var rec = null;
+  try { rec = JSON.parse(lsGet('yb_repayments_v1')||'[]').find(function(r){ return r.id === entry.repayId; }); } catch(e){}
+  if(!rec) return false;
+  if(_repayLocked(rec)) return true;
+  var pk = funds.find(function(f){ return f.id === rec.pocketId && !f._deleted; });
+  var pn = pk ? pk.name : 'its pocket';
+  var body = '↩ ' + (rec.passenger || 'Repayment') + ' paid back ' + fmtR(rec.amount) + ' · ' + rec.date + '\n\n'
+    + (mode === 'edit' ? 'A repayment cannot be changed in place. Reverse it, then log it again with the right amount.\n\n' : '')
+    + (pk ? 'Reversing takes ' + fmtR(rec.amount) + ' out of ' + pn + ', removes' : 'Its pocket was deleted, so no pocket changes. Reversing removes')
+    + ' the Cash Flow record, and puts the loan back as owing.';
+  mihbConfirm({ title: mode === 'edit' ? 'Reverse and log again?' : 'Reverse this repayment?', body: body,
+    dangerLabel: '↩ Reverse the repayment', safeLabel: 'Leave it alone' }, function(go){
+    if(!go) return;
+    window._repaymentReverse(entry.repayId);
+    var sc = document.getElementById('stmtCards');
+    if(sc && sc.children.length) generateStatements();
+    softDeleteToast({ message: 'Repayment reversed · ' + fmtR(rec.amount) });
+  });
+  return true;
+}
+
 function deleteBorrowEntry(passenger, entryId){
   var _entry = (borrowData[passenger]||[]).find(function(e){ return e.id === entryId; });
   if(!_entry) return;
+  if(_repayGuard(_entry, 'delete')) return;   // v156a
 
   // ── v108-patch1 — carpool lend entries reverse atomically via _lendReverse ─
   // A pocket-first carpool lend links pocket deposit ↔ CF row ↔ borrow entry
@@ -515,6 +552,7 @@ function openEditExternalBorrowModal(personKey, entryId){
   const entry = (person.entries||[]).find(function(e){ return e.id === entryId; });
   if(!entry) return;
   if(_extMoneyInGuard(entry)) return;   // v150w
+  if(_repayGuard(entry, 'edit')) return;   // v156a
   document.getElementById('editBorrowPassenger').value  = '__ext__' + personKey;
   document.getElementById('editBorrowId').value         = entryId;
   document.getElementById('editBorrowAmt').value        = entry.amount;
@@ -562,6 +600,7 @@ function confirmEditBorrowUnified(){
               }
             });
           });
+          cfRehomeRow(_cfd, _editingEntry.cfId, date);   // v156a: row follows the date into its month
           if(typeof saveCFData === 'function') saveCFData(_cfd);
         }
         // Keep the lend record's amount in sync for correct future reverse.
@@ -603,6 +642,7 @@ function confirmEditBorrowUnified(){
               }
             });
           });
+          cfRehomeRow(_cfd2, _editingCpEntry.cfId, date);   // v156a
           if(typeof saveCFData === 'function') saveCFData(_cfd2);
         }
         // Keep the lend record's amount in sync for correct future reverse.
@@ -653,7 +693,8 @@ function deleteBorrowEntryUnified(passengerVal, entryId){
     var _mk = passengerVal.replace('__ext__','');
     var _me = ((loadExternalBorrows()[_mk]||{}).entries||[]).find(function(e){ return e.id === entryId; });
     if(_extMoneyInGuard(_me)) return;
-  }
+    if(_repayGuard(_me, 'delete')) return;   // v156a
+  } else if(_repayGuard((borrowData[passengerVal]||[]).find(function(e){ return e.id === entryId; }), 'delete')) return;
   // ── v90 — personal lend entries reverse atomically via _lendReverse ────
   // A pocket-first lend links pocket deposit ↔ CF row ↔ borrow entry via a
   // lendId. Routing through _lendReverse keeps the bank untouched (the
@@ -854,16 +895,8 @@ function updateRepayOwingSummary(){
   const passenger = document.getElementById('repayPassenger').value;
   const summary = document.getElementById('repayOwingSummary');
   const entries = borrowData[passenger] || [];
-  let totalBorrowed = 0, totalRepaid = 0;
-  entries.forEach(function(b){
-    if(b.type === 'repay'){
-      totalRepaid += Number(b.amount || 0);
-    } else {
-      totalBorrowed += Number(b.amount || 0);
-      if(b.paid) totalRepaid += Number(b.amount || 0);
-    }
-  });
-  const owing = totalBorrowed - totalRepaid;
+  const _t = calcPersonTotals(entries, true);   // v156a: same number as Money Owed (was counting a repaid loan twice)
+  const owing = Math.round((_t.borrowed - _t.repaid) * 100) / 100;
   if(owing <= 0){
     summary.innerHTML = '<span style="color:var(--accent);">✓ ' + passenger + ' has no outstanding balance.</span>';
   } else {
@@ -1047,6 +1080,7 @@ window._repaymentReverse = function(repayId, opts){
   try { allReps = JSON.parse(lsGet('yb_repayments_v1')||'[]'); } catch(e){}
   var rec = allReps.find(function(r){ return r.id === repayId; });
   if(!rec){ console.warn('[repay-reverse] no record for', repayId); return false; }
+  if(_repayLocked(rec)) return false;   // v156a: also when it is deleted from Cash Flow or the pocket
 
   // DIAG: snapshot state before any changes
   function _diagRepayCount(){
@@ -1244,7 +1278,7 @@ function renderArchivedMoney(){
     var d = document.createElement('div');
     d.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#111;border:1px solid #2a2a2a;border-radius:10px;margin-bottom:8px;';
     d.innerHTML = '<div><div style="font-size:13px;color:var(--muted);">'+name+'</div><div style="font-size:11px;color:var(--muted2);letter-spacing:1px;">CARPOOL</div></div>'
-      +'<button onclick="unarchivePerson(\''+name+'\',\'carpool\')" style="background:none;border:1px solid #2a3a1a;border-radius:6px;padding:5px 12px;color:#5a8800;font-family:DM Mono,monospace;font-size:11px;cursor:pointer;">Restore</button>';
+      +'<button onclick="unarchivePerson(\''+_jsq(name)+'\',\'carpool\')" style="background:none;border:1px solid #2a3a1a;border-radius:6px;padding:5px 12px;color:#5a8800;font-family:DM Mono,monospace;font-size:11px;cursor:pointer;">Restore</button>';
     container.appendChild(d);
   });
 
@@ -1257,7 +1291,7 @@ function renderArchivedMoney(){
     var d = document.createElement('div');
     d.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#111;border:1px solid #2a2a2a;border-radius:10px;margin-bottom:8px;';
     d.innerHTML = '<div><div style="font-size:13px;color:var(--muted);">'+p.name+'</div><div style="font-size:11px;color:var(--muted2);letter-spacing:1px;">PERSONAL</div></div>'
-      +'<button onclick="unarchivePerson(\''+key+'\',\'external\')" style="background:none;border:1px solid #2a3a1a;border-radius:6px;padding:5px 12px;color:#5a8800;font-family:DM Mono,monospace;font-size:11px;cursor:pointer;">Restore</button>';
+      +'<button onclick="unarchivePerson(\''+_jsq(key)+'\',\'external\')" style="background:none;border:1px solid #2a3a1a;border-radius:6px;padding:5px 12px;color:#5a8800;font-family:DM Mono,monospace;font-size:11px;cursor:pointer;">Restore</button>';
     container.appendChild(d);
   });
 

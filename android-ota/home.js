@@ -65,6 +65,7 @@ function renderHome(){
   var html = ''
     + (typeof inboxHomeHtml === 'function' ? inboxHomeHtml() : '')   // v152c: Quick Add notes waiting
     + _renderHomeZone1Money()
+    + (typeof insHomeCard === 'function' ? insHomeCard() : '')   // v156a
     + _renderHomeZone2Alerts()
     + _renderHomeZone3Folders();
 
@@ -380,16 +381,16 @@ function planWifeReportPdf(){
 }
 
 function _planWifeCardHtml(plan, cyc, cardBox, secHdr){
-  var L='#c8f230', A='#f2a830', M='#888';
+  var L='var(--accent)', A='#f2a830', M='var(--muted)';
   var d = _planWifeData(cyc);
   var conf = (plan.wifeSubs||[]).filter(function(s){ return s && Number(s.amount) > 0; });
   var tabBtn = function(id, lbl){
     var on = _planWifeTab === id;
     return '<button onclick="setPlanWifeTab(\''+id+'\')" style="flex:1;padding:8px;border-radius:6px;font-family:\'DM Mono\',monospace;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;'
-      + (on ? 'background:#1a2e00;border:1px solid '+L+';color:'+L+';' : 'background:transparent;border:1px solid #2a2a2a;color:'+M+';') + '">'+lbl+'</button>';
+      + (on ? 'background:#1a2e00;border:1px solid '+L+';color:'+L+';' : 'background:transparent;border:1px solid var(--border);color:'+M+';') + '">'+lbl+'</button>';
   };
   var row = function(l, v, col){
-    return '<div style="display:flex;justify-content:space-between;font-size:13px;padding:4px 0;color:'+(col||'#efefef')+';"><span>'+l+'</span><span>'+v+'</span></div>';
+    return '<div style="display:flex;justify-content:space-between;font-size:13px;padding:4px 0;color:'+(col||'var(--text)')+';"><span>'+l+'</span><span>'+v+'</span></div>';
   };
   var title = 'WIFE MONTHLY';
   if(!d){
@@ -400,10 +401,10 @@ function _planWifeCardHtml(plan, cyc, cardBox, secHdr){
   var sub = (d.isCurrent ? 'This cycle · ' : 'Last cycle · ') + cl.from + ' → ' + cl.to;
   var total = _planWifeTab === 'subs' ? Math.round((d.house + d.subsTotal)*100)/100 : d.house;
   var head = '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">'
-    + '<div><div style="font-size:12px;color:#aaa;">'+escHtml(sub)+'</div>'
+    + '<div><div style="font-size:12px;color:var(--muted);">'+escHtml(sub)+'</div>'
     +   '<div style="font-size:11px;color:var(--muted);margin-top:2px;letter-spacing:1px;">from Money In · '+d.dates.length+' entr'+(d.dates.length===1?'y':'ies')+'</div></div>'
     + '<div style="text-align:right;"><div style="font-size:11px;color:'+M+';letter-spacing:1px;">'+(_planWifeTab==='subs'?'TOTAL TO HER':'HOUSE')+'</div>'
-    +   '<div style="font-family:Syne,sans-serif;font-weight:700;font-size:24px;color:#efefef;">'+fmtR(total)+'</div></div>'
+    +   '<div style="font-family:Syne,sans-serif;font-weight:700;font-size:24px;color:var(--text);">'+fmtR(total)+'</div></div>'
     + '</div>';
   var tabs = '<div style="display:flex;gap:8px;margin-bottom:12px;">'+tabBtn('house','House')+tabBtn('subs','Subs added')+'</div>';
   var body = '';
@@ -412,7 +413,7 @@ function _planWifeCardHtml(plan, cyc, cardBox, secHdr){
     Object.keys(d.pockets).forEach(function(nm){ body += row('From '+escHtml(nm), fmtR(d.pockets[nm])); });
   } else {
     var pct = (d.house + d.subsTotal) > 0 ? (d.subsTotal / (d.house + d.subsTotal)) * 100 : 0;
-    body += '<div style="display:flex;height:8px;border-radius:6px;overflow:hidden;background:#2a2a2a;margin-bottom:12px;">'
+    body += '<div style="display:flex;height:8px;border-radius:6px;overflow:hidden;background:var(--border);margin-bottom:12px;">'
       + '<div style="width:'+(100-pct)+'%;background:'+L+';"></div><div style="width:'+pct+'%;background:'+A+';"></div></div>';
     body += '<div style="background:#111a00;border:1px solid #3a5a00;border-radius:10px;padding:8px 12px;margin-bottom:8px;">'
       + row('⌂ House', fmtR(d.house), L) + '</div>';
@@ -441,7 +442,7 @@ function renderPlan(){
   if(_planEditMode){ container.innerHTML = _planRenderEditForm(plan); return; }
 
   // ── v149q: visual redesign (display only — no data model or money logic changes) ──
-  var L='#c8f230', R='#f23060', A='#f2a830', M='#888';
+  var L='var(--accent)', R='#f23060', A='#f2a830', M='var(--muted)';
   var now = new Date();
   var cyc = planCycleFor(_planDS(now));   // v150v: pay cycle 25th → 24th (early salary flips it sooner)
   var cycL = planCycleLabel(cyc);
@@ -451,7 +452,7 @@ function renderPlan(){
     ? 'Salary in early · new cycle starts '+cycL.from
     : (cycL.days > 0 ? 'Payday in '+cycL.days+' day'+(cycL.days===1?'':'s')+' · '+cycL.pay : cycL.days === 0 ? 'Payday today' : 'Salary due');
   var allFunds = (typeof funds !== 'undefined' ? funds : []);
-  var cardBox = 'background:#1a1a1a;border:1px solid #2a2a2a;border-radius:12px;padding:14px;margin-bottom:12px;';
+  var cardBox = 'background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px;';
   var secHdr = function(t, right){
     return '<div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:2px;color:'+M+';margin-bottom:12px;"><span>'+t+'</span>'+(right||'')+'</div>';
   };
@@ -475,22 +476,22 @@ function renderPlan(){
   rowsTodo.sort(function(a,b){ return b.left - a.left; });
   var rowDetail = function(r){
     if(!_planOpenRows[r.key]) return '';
-    return '<div style="font-size:11px;color:#aaa;margin-top:8px;padding:8px 10px;background:#222;border-radius:10px;line-height:1.7;">'
-      + 'Balance <b style="color:#efefef;">'+fmtR(r.bal)+'</b>'
+    return '<div style="font-size:11px;color:var(--muted);margin-top:8px;padding:8px 10px;background:var(--surface2);border-radius:10px;line-height:1.7;">'
+      + 'Balance <b style="color:var(--text);">'+fmtR(r.bal)+'</b>'
       + (r.target>0 ? '<br>Goal '+fmtR(r.target)+' · '+r.pct.toFixed(1)+'% · '+(r.toGo>0 ? fmtR(r.toGo)+' to go' : 'Target reached') : '<br>No target set')
       + '</div>';
   };
   var todoRow = function(r){
     var mp = Math.max(0, Math.min(100, (r.rt/r.monthly)*100));
-    return '<div style="display:block;width:100%;box-sizing:border-box;padding:12px 0;border-bottom:1px solid #2a2a2a;cursor:pointer;" onclick="planToggleRow(\''+r.key+'\')">'
-      + '<div style="display:flex;justify-content:space-between;align-items:baseline;"><span style="font-size:14px;color:#efefef;">'+r.label+'</span><span style="font-size:13px;color:'+R+';">'+fmtR(r.left)+' to add</span></div>'
-      + '<div style="height:6px;background:#2a2a2a;border-radius:6px;overflow:hidden;margin-top:6px;"><div style="width:'+mp+'%;height:100%;background:'+L+';"></div></div>'
+    return '<div style="display:block;width:100%;box-sizing:border-box;padding:12px 0;border-bottom:1px solid var(--border);cursor:pointer;" onclick="planToggleRow(\''+r.key+'\')">'
+      + '<div style="display:flex;justify-content:space-between;align-items:baseline;"><span style="font-size:14px;color:var(--text);">'+r.label+'</span><span style="font-size:13px;color:'+R+';">'+fmtR(r.left)+' to add</span></div>'
+      + '<div style="height:6px;background:var(--border);border-radius:6px;overflow:hidden;margin-top:6px;"><div style="width:'+mp+'%;height:100%;background:'+L+';"></div></div>'
       + '<div style="font-size:11px;color:'+M+';margin-top:4px;">'+fmtR(r.rt)+' of '+fmtR(r.monthly)+' saved</div>'
       + rowDetail(r) + '</div>';
   };
   var foldRow = function(r, note, col){
-    return '<div style="display:block;width:100%;box-sizing:border-box;padding:10px 0;border-bottom:1px solid #2a2a2a;cursor:pointer;" onclick="planToggleRow(\''+r.key+'\')">'
-      + '<div style="display:flex;justify-content:space-between;font-size:13px;"><span style="color:#aaa;">'+r.label+'</span><span style="color:'+col+';">'+note+'</span></div>'
+    return '<div style="display:block;width:100%;box-sizing:border-box;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer;" onclick="planToggleRow(\''+r.key+'\')">'
+      + '<div style="display:flex;justify-content:space-between;font-size:13px;"><span style="color:var(--muted);">'+r.label+'</span><span style="color:'+col+';">'+note+'</span></div>'
       + rowDetail(r) + '</div>';
   };
   var foldedN = rowsDone.length + rowsNoGoal.length;
@@ -504,9 +505,9 @@ function renderPlan(){
         + rowsNoGoal.map(function(r){ return foldRow(r, fmtR(r.bal), M); }).join('');
     }
   }
-  var cycleTop = '<div style="position:sticky;top:0;z-index:2;background:#1a1a1a;padding:2px 0 10px;margin-bottom:2px;border-bottom:1px solid #2a2a2a;">'
+  var cycleTop = '<div style="position:sticky;top:0;z-index:2;background:var(--surface);padding:2px 0 10px;margin-bottom:2px;border-bottom:1px solid var(--border);">'
     + '<div style="font-size:11px;color:'+M+';">'+escHtml(cycLine)+'</div>'
-    + '<div style="font-family:Syne,sans-serif;font-weight:700;font-size:26px;color:'+(totalToAdd>0?'#efefef':L)+';margin-top:2px;">'+(totalToAdd>0 ? fmtR(totalToAdd)+' to add' : (rowsDone.length ? 'All set this cycle' : 'Nothing to add'))+'</div></div>';
+    + '<div style="font-family:Syne,sans-serif;font-weight:700;font-size:26px;color:'+(totalToAdd>0?'var(--text)':L)+';margin-top:2px;">'+(totalToAdd>0 ? fmtR(totalToAdd)+' to add' : (rowsDone.length ? 'All set this cycle' : 'Nothing to add'))+'</div></div>';
   var standHtml = cycleTop + warnHtml + rowsTodo.map(todoRow).join('') + foldHtml;
 
   // Debt card
@@ -525,7 +526,7 @@ function renderPlan(){
   var debtNote = plan.debtCard.addToWife
     ? (debtPaidCyc > 0 ? fmtR(debtPaidCyc)+' paid this cycle ✓' : 'added to her money on salary day')
     : 'don\'t accelerate yet';
-  var debtHtml = '<div style="margin-top:12px;padding-top:12px;border-top:1px solid #2a2a2a;display:flex;justify-content:space-between;align-items:baseline;gap:10px;">'
+  var debtHtml = '<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:baseline;gap:10px;">'
     + '<span style="font-size:11px;color:'+M+';">'+escHtml(String(debtName))+' · '+fmtR(plan.debtCard.monthly)+'/month · '+debtNote+'</span>'
     + '<span style="font-family:Syne,sans-serif;font-weight:700;font-size:16px;color:'+R+';white-space:nowrap;">'+fmtR(debtOwing)+'</span></div>';
 
@@ -542,9 +543,9 @@ function renderPlan(){
       else { right = fmtR(rt)+' of '+fmtR(c.monthly)+' this cycle'+srcTag; }
     }
     var dim = (!c.monthly || c.monthly <= 0) ? 'opacity:.55;' : '';
-    stepsHtml += '<div style="display:flex;align-items:center;gap:12px;background:#222;border-radius:10px;padding:11px 12px;margin-bottom:6px;'+dim+'">'
-      + '<span style="width:22px;height:22px;border-radius:50%;background:#2e2e2e;color:#efefef;font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">'+(i+1)+'</span>'
-      + '<span style="flex:1;font-size:14px;color:#efefef;">'+label+'</span>'
+    stepsHtml += '<div style="display:flex;align-items:center;gap:12px;background:var(--surface2);border-radius:10px;padding:11px 12px;margin-bottom:6px;'+dim+'">'
+      + '<span style="width:22px;height:22px;border-radius:50%;background:var(--border);color:var(--text);font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">'+(i+1)+'</span>'
+      + '<span style="flex:1;font-size:14px;color:var(--text);">'+label+'</span>'
       + '<span style="font-size:11px;color:'+rcol+';text-align:right;">'+right+'</span></div>';
   });
   stepsHtml += '<div style="display:flex;align-items:center;gap:12px;background:'+L+';border-radius:10px;padding:11px 12px;">'
@@ -562,7 +563,7 @@ function renderPlan(){
       var dLbl = days > 0 ? days+' day'+(days===1?'':'s')+' to go' : (days === 0 ? 'today' : 'ended');
       monthHtml = '<div style="'+cardBox+'">'+secHdr('THE MONTH')
         + '<div style="display:flex;gap:12px;align-items:flex-start;"><span style="width:10px;height:10px;border-radius:50%;background:'+L+';margin-top:4px;flex-shrink:0;"></span>'
-        + '<div><div style="font-size:14px;color:#efefef;">Stipend ends · '+seLbl+'</div><div style="font-size:11px;color:'+M+';margin-top:2px;">'+dLbl+'</div></div></div></div>';
+        + '<div><div style="font-size:14px;color:var(--text);">Stipend ends · '+seLbl+'</div><div style="font-size:11px;color:'+M+';margin-top:2px;">'+dLbl+'</div></div></div></div>';
     }
   } catch(e){}
 
@@ -584,11 +585,11 @@ function renderPlan(){
     +   '</div>'
     +   '<div style="'+cardBox+'">'+secHdr('THIS CYCLE', '<span style="color:'+L+';">LIVE</span>')+standHtml+debtHtml+'</div>'
     +   (_planWifeOpen ? '<div onclick=\"if(event.target.closest(\'button,input\'))return;planToggleWife()\" style=\"display:block;cursor:pointer;\">'+_planWifeCardHtml(plan, cyc, cardBox, secHdr)+'</div>'
-          : '<div style=\"'+cardBox+'display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-size:12px;color:#aaa;\" onclick=\"planToggleWife()\"><span>WIFE MONTHLY · details</span><span>▼</span></div>')
+          : '<div style=\"'+cardBox+'display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-size:12px;color:var(--muted);\" onclick=\"planToggleWife()\"><span>WIFE MONTHLY · details</span><span>▼</span></div>')
     +   (_planStepsOpen ? '<div style=\"'+cardBox+'\">'+'<div onclick=\"planToggleSteps()\" style=\"display:block;cursor:pointer;\">'+secHdr('WHERE NEW MONEY GOES','<span>▲</span>')+'</div>'+stepsHtml+'</div>'
-          : '<div style=\"'+cardBox+'display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-size:12px;color:#aaa;\" onclick=\"planToggleSteps()\"><span>WHERE NEW MONEY GOES · order</span><span>▼</span></div>')
+          : '<div style=\"'+cardBox+'display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-size:12px;color:var(--muted);\" onclick=\"planToggleSteps()\"><span>WHERE NEW MONEY GOES · order</span><span>▼</span></div>')
     +   monthHtml
-    +   (plan.notes ? '<div style="'+cardBox+'font-size:12px;color:#aaa;">'+escHtml(plan.notes)+'</div>' : '')
+    +   (plan.notes ? '<div style="'+cardBox+'font-size:12px;color:var(--muted);">'+escHtml(plan.notes)+'</div>' : '')
     +   '<div style="font-size:11px;color:var(--muted);text-align:center;letter-spacing:1px;margin-top:4px;">'+auditBadge+' · figures live</div>'
     + '</div>';
 }
@@ -617,7 +618,7 @@ function _planRenderEditForm(plan){
     +   '<div class="field"><label>Person</label><select id="planDebtorKey">'+_planDebtorOptions(plan.debtCard.debtorKey)+'</select></div>'
     +   '<div class="field"><label>Monthly repayment (R)</label><input type="number" id="planDebtMonthly" value="'+plan.debtCard.monthly+'"/></div>'
     +   '<label style="display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:0.5px;color:var(--text);cursor:pointer;margin:-4px 0 8px;">'
-    +     '<input type="checkbox" id="planDebtToWife"'+(plan.debtCard.addToWife?' checked':'')+' style="width:16px;height:16px;margin:0;flex-shrink:0;accent-color:#c8f230;"/>'
+    +     '<input type="checkbox" id="planDebtToWife"'+(plan.debtCard.addToWife?' checked':'')+' style="width:16px;height:16px;margin:0;flex-shrink:0;accent-color:var(--accent);"/>'
     +     '<span>Add to wife\'s money on salary day (Money In adds it on top and takes it off the loan)</span></label>'
     + '</div>';
 
@@ -1114,7 +1115,6 @@ function _renderHomeZone3Folders(){
     +     '<div class="home-zone-title">📁 Everywhere else'
     +       '<button class="info-btn" onclick="openInfo(\'Everywhere Else\', \'All your tabs grouped into 3 folders by purpose.\\n\\nMoney tabs are open by default. Life and Tools are collapsed to keep things tidy.\\n\\nTap any folder header to expand or collapse. Your choice gets saved — next time you open the app, folders are how you left them.\')">ⓘ</button>'
     +     '</div>'
-    +     '<div class="home-zone-meta">10 tabs · 3 folders</div>'
     +   '</div>';
 
   folders.forEach(function(folder){

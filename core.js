@@ -214,8 +214,21 @@ window.yb_simulateQuotaErr = function(){
 
 var _softDeletePending = null;        // { timeoutId, onPurge, toast }
 
+// v156a: plain confirmation ("Spend logged · R20"). 25+ callers pass only a message; they used to get
+// "Deleted item · 8s to undo" with an Undo that did nothing. A real delete waiting for Undo is left alone.
+function _infoToast(msg, ms){
+  var old = document.getElementById('infoToast'); if(old) old.remove();
+  var t = document.createElement('div');
+  t.id = 'infoToast'; t.className = 'info-toast'; t.setAttribute('role', 'status');
+  t.textContent = msg;
+  if(_softDeletePending) t.style.marginBottom = '76px';
+  document.body.appendChild(t);
+  setTimeout(function(){ t.remove(); }, ms || 3000);
+}
+
 function softDeleteToast(opts){
   opts = opts || {};
+  if(opts.message && !opts.onUndo){ _infoToast(opts.message, opts.duration); return; }
   var label   = opts.label   || 'item';
   var onUndo  = opts.onUndo  || function(){};
   var onPurge = opts.onPurge || function(){};

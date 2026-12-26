@@ -6,7 +6,7 @@ Read this first. Then open only the file(s) the task needs. Rules and money conv
 
 ## Shape
 - Vanilla JS PWA, no build step. GitHub Pages from `main` root.
-- 27 plain `<script>` files share globals; load order is set in `index.html` (core.js first, firebase-sync.js last).
+- 30-odd plain `<script>` files share globals; load order is set in `index.html` (core.js first, firebase-sync.js last).
 - `localStorage` is the source of truth via `lsGet` / `lsSet` (core.js). firebase-sync.js patches `lsSet` to mirror each key to Firestore `users/{uid}/data/{key}`.
 - `sw.js` precaches every JS file in `SHELL_ASSETS`. New JS file → add to `index.html` AND `SHELL_ASSETS`. Any precached file changed → bump `CACHE_VERSION`.
 
@@ -46,6 +46,7 @@ For new features: money must enter, leave or move through a pocket (Money In / S
 | pdf-light.js | Makes dark-themed PDF exports print on a white page (v154a). Wraps jsPDF as its script loads: when a document paints a full dark page it turns white and later text/fill/line colours are converted. Builders are unchanged. |
 | push.js | Push notifications: enable, test, renew the phone's push address (v152y). Tests: tests/push.mjs |
 | search.js | Search bar on top of every page + full-screen results overlay (v155f). Read-only, no storage key; v155g: tapping a result opens a detail card (see the v155g paragraph). `ybSearchIndex` builds one list from Money In, Spend, Move, Lend, Repayment, Carpool payment and manual Cash Flow rows (rows linked to those are skipped so a payment shows once); `ybSearchRun` filters by words, amount or date; results grouped by month with a net total (moves count 0). Not searched: pocket deposits, instalments, car expenses. |
+| insights.js | Insights screen (Home > Insights) and the spending card on Home (v156a). Read-only, no storage key. `insSpending` (day to day vs fixed, by category, same point last cycle, 6-cycle trend), `insUpcoming` (bills and dates to payday, pocket shortfalls), `insGoals` (when a Plan target is reached at the pocket's real growth). |
 | info.js | ⓘ explainer popups |
 | sw.js | Service worker, `CACHE_VERSION`, `SHELL_ASSETS` |
 | fonts/ | Self-hosted woff2 (Syne, DM Mono, DM Sans, latin). Declared by `@font-face` in `app.css`, precached in `SHELL_ASSETS`. No Google Fonts link. |
@@ -65,6 +66,8 @@ For new features: money must enter, leave or move through a pocket (Money In / S
 - `tests/output-consistency.mjs` — carpool card vs PDF numbers.
 - `tests/audit-repayment.mjs` — audit.js repayment-resolution check on fake loans (Tariq 35c false alarm, Lezaun-class gap still caught).
 - `tests/plan-scenarios.mjs` — Plan tab: pay-cycle dates and the money added/kept numbers (36 checks).
+- `tests/insights.mjs` — Insights numbers (9 checks). Run with `TZ=Africa/Johannesburg`.
+- `tests/money-flows.py` — 36 money actions end to end in a phone-size browser on made-up data (no backup needed): repayments, instalments, Cash Flow entries, carpool notes/credits/Mark Paid, renames. Run it whenever a money action changes.
 - `tests/phone-smoke.py <backup.json>` — phone-size browser test: every tab loads with no page errors or NaN, and EVERY pocket card opens visibly and collapses again (would have caught the v152n blank-card bug). Run it before every commit.
 
 Keep this file current: update the table when a file is added, removed or changes job.
@@ -74,7 +77,7 @@ Keep this file current: update the table when a file is added, removed or change
 
 **Bottom tab bar (v154e, 6 Dec 2026).** The nav is fixed at the bottom (CSS block "v154e — BOTTOM TAB BAR" at the end of `app.css`, `--bnav-h` 60px): Home, Pockets (`savings`), Carpool, More. The hamburger button is hidden. More opens `page-more`, drawn by `renderMorePage()` in core.js: tiles from `MORE_TILES` (Plan, Cash flow, Cars, Instalments, Routine, School, Prayer) and then a "Settings and tools" list built from the drawer's own items (every `.hbg-item` and the theme toggle that is not a screen link and not hidden); each row calls `.click()` on the real drawer element, so the drawer is now only the source for those rows and new drawer items (like the Android update ones) show up by themselves. In `switchTab`, `carpool` is its own top (lights `navCarpool`) and `plan` lights More. The FABs get a bottom margin of the bar height, and the toasts that sat at `bottom:20-24px` sit above the bar. The Plan, Odin, Cash Flow, Cars, Instalments, School and Routine nav buttons stay in the DOM hidden, because `switchTab` and `enterApp` look them up by id.
 
-Screens are grouped in `TAB_GROUPS` (money.js): Home = Today/Odin/Audit, Pockets = Pockets/Owed to me/Instalments, More = Cash Flow/Reports. `switchTab` fills `#groupBar` with the group's sub-tabs. Add a screen to a group there, not to the drawer.
+Screens are grouped in `TAB_GROUPS` (money.js): Home = Today/Insights/Odin/Audit, Pockets = Pockets/Owed to me/Instalments, More = Cash Flow/Reports. `switchTab` fills `#groupBar` with the group's sub-tabs. Add a screen to a group there, not to the drawer.
 
 ## Quick Add (v152c)
 `quick.html` is a tiny standalone page (also an app-icon shortcut). It only appends notes to `yb_inbox_v1` (device-local, not synced, not in backups). `inbox.js` lists them on Home; LOG IT opens the real Spend / Move / Money In form prefilled, and the note is removed only after that form saves a record. Never make Quick Add write to pockets directly. v152n: Quick Add also remembers the last type and recent labels (device-only keys `yb_quick_type_v1`, `yb_quick_recent_v1`, written straight to localStorage by quick.html), has a Today/Yesterday toggle, and Enter moves amount -> note -> save.
@@ -162,3 +165,25 @@ v152o: `planRoutedInCycle` (calc.js) no longer drops everything added before a p
 **Claude features removed (v155h, 25 Dec 2026, OTA seq 24).** Odin chat, the Odin invoice scanner and Bank Feed are gone: `odin_chat.js`, `odin-scanner.js` and `bankfeed.js` deleted (root and `android-ota/`), plus their screens (chat overlay, scanner modal, Bank Feed modal, Settings "Bank Feed AI Key"), drawer item, More tile, Home Tools row, Cars "Scan Invoice" button, CSS, the Cash Flow `bankfeedId` delete guard, the `bankfeed_spend` source type and the keys `yb_bankfeed_merchants_v1` (sync + backup), `yb_bankfeed_sessions_v1` and `yb_bf_api_key_v1` (sync exclusions). The dashboard no longer calls Anthropic; the Cloudflare Worker (`wispy-thunder-bc04`) is now used only for push (`push.js`). Nothing else changed: the Odin command centre tab (`odin.js`), launch alerts, Self-Audit and `advisories.js` stay. Old backups that still carry `bankfeedMerchants` restore fine (the key is ignored). Left behind on purpose: Firestore `users/{uid}/odin_chat` and `odin_feedback` documents and any `yb_bf_api_key_v1` value already in a phone's localStorage; neither is read by anything.
 
 - v155i: Fuel log fix. The cycle filters (`inCycle` and the previous-cycle filter in `loadFuelReport`, core.js) compared `new Date('YYYY-MM-DD')` (UTC midnight) to a local-midnight cycle end, so entries dated the 24th (last cycle day) fell in neither cycle and looked like they did not save. They now compare local `YYYY-MM-DD` strings via `localDateStr`. OTA seq 25.
+
+## v156a (26 Dec 2026): money bug fixes, Insights, reminders bar. OTA seq 26
+
+**Money bugs fixed** (each has a check in `tests/money-flows.py`). Only new actions are corrected; nothing rewrites records saved earlier.
+- Carpool statement took a repaid loan off twice (repay entry + loan ticked paid), so she was undercharged. Now `cpLoanTotals` (carpool.js) uses `loanOwing(entries, direct)` (money.js), which follows which repayment ticked which loan (`origBorrowFlipIds`) and which loans a Mark Paid finished (`_cpDirectLoans`; new payments store `paidBorrowAmts`, the cash part of each loan). **`calcPersonTotals` and Money Owed are unchanged** and can still differ from the statement in two rare cases: a small loan repaid while an older bigger one is open (Money Owed too low), and a part repayment after a loan was finished by Mark Paid (too high). Plan: move Money Owed to `loanOwing` once it has been compared on the real backup. A part repayment inside a loan that Mark Paid finished cannot be deleted before that payment is reversed. `iOwe` entries no longer print on a statement as loans.
+- Deleting or editing a repayment now goes through `_repaymentReverse` (`_repayGuard`, borrow.js). Edit = reverse and log again.
+- Instalment 🗑 uses `_instalmentPayReverse`, so the money returns to the pocket and the Cash Flow row goes from any month. It undoes exactly the tapped payment (`opts.pos`) and never touches the bank for pocket payments.
+- Cash Flow + Add: rows are filed by their DATE. The "Monthly" choice was the default, hid the row and still moved the bank; it is gone for new entries and old hidden rows are listed under Expenses (`#cfStuckRows`) to be moved into their month or deleted.
+- A note on an empty carpool day no longer fills in fares (`setNote`; `getDay` is now unused).
+- Money In split rows carry `moneyInId`; older ones are matched by `cfMoneyInOwner`. Both are locked to their Money In. Editing a Money In whose pocket was deleted asks for a new pocket instead of dropping that money.
+- Renaming a passenger also renames credits, carpool payments, loans, repayments, cash refunds, archive and old deposit links, and reloads `borrowData`.
+- Mark Paid uses the statement's own dates (`_payDestRange`), weekday trips only (`cpUnpaidTrips`), and refuses if trips or loans changed since it was drawn. An open statement redraws after a grid change (`cpRefreshOpenStmt`).
+- Reversing a carpool payment removes credits made from it, or refuses if one was already used (`_carpoolPaymentReverse` returns false). Quick entry asks the same credit question as the week table (`cpReducePaidDay`). "Split Between Funds" removed (it kept no record).
+- A loan moved to another month takes its Cash Flow row along (`cfRehomeRow`); `_lendReverse` looks in every month.
+- Smaller: names with an apostrophe work in buttons (`_jsq`), instalment block compares cents, monthly plans from the 29th to 31st no longer skip February.
+- Not fixed: an old "Add" pocket deposit (`savingsDepositId`) can still have its amount edited, or be deleted, without the bank following. New deposits do not use that path.
+
+**Insights** (`insights.js`, `#page-insights`). Spending = Cash Flow real expenses inside the pay cycle, minus loans given, carpool credit refunds and held pockets. "Day to day" leaves out house money, debt and instalments, which show as one line. Bills use `_planMonthlyTotal` (fee included).
+
+**Screens.** The reminders banner (`#reminderBanner`, cars.js) is one line in the page under the tabs that opens on tap; it used to be fixed and covered the first 200px of every screen. `odinRefreshIfOpen` also redraws Home, Insights and Plan once after a save. `softDeleteToast({message})` with no `onUndo` shows a plain toast (`_infoToast`); before, every save said "Deleted item, Undo". Plan uses the colour tokens, so it is readable in light mode. Still dark in light mode: Odin alerts, parts of Cash Flow, Money Owed and Instalments.
+
+Checked on made-up data only: no real backup was available. NOT tested on a real phone.

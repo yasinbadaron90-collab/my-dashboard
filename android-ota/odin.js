@@ -10,7 +10,17 @@ function odinRefreshIfOpen(){
     var odinPage = document.getElementById('page-odin');
     if(odinPage && odinPage.classList.contains('active')) renderOdinTab();
   }catch(e){}
+  // v156a: Home, Insights and Plan also redraw after a save (Home kept showing the old total until you left it).
+  // Runs once, after the save has finished writing all its records.
+  clearTimeout(_screenRefreshT);
+  _screenRefreshT = setTimeout(function(){
+    var p = document.querySelector('.page.active'), id = p && p.id;
+    if(id === 'page-home') _safeCall(renderHome, 'renderHome');
+    else if(id === 'page-insights') _safeCall(renderInsights, 'renderInsights');
+    else if(id === 'page-plan' && !_planEditMode) _safeCall(renderPlan, 'renderPlan');
+  }, 0);
 }
+var _screenRefreshT = 0;
 
 function renderOdinTab(){
   var now = new Date();

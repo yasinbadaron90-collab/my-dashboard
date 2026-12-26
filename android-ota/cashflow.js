@@ -487,11 +487,17 @@ function saveQuickEntry(){
     const amt = card.dataset.amt==='' ? 0 : parseFloat(card.dataset.amt)||0;
     const paid = card.dataset.paid==='true';
     const _prev = cpData[mk][ds][p];
+    // v156a: same credit question as the week table when a paid day is reduced
+    if(_prev && typeof _prev==='object' && _prev.paid && _prev.amt>amt){
+      if(cpReducePaidDay(p, ds, _prev.amt, amt)) cpData[mk][ds][p] = {amt:amt, paid:true};
+      return;
+    }
     cpData[mk][ds][p] = {amt:amt, paid:paid};
     if(_prev && typeof _prev==='object' && _prev.part && _prev.amt===amt) cpData[mk][ds][p].part = _prev.part;   // v154t: keep the AM/PM tag
   });
   saveCP();
   renderCarpool();
+  cpRefreshOpenStmt();
   closeQuickEntry();
 }
 
@@ -669,6 +675,29 @@ window.yb_cfMigrationRestore = function(){
 };
 
 
+// v156a: move a Cash Flow row into the month of its date (a loan edited from 10 Dec to 28 Nov stayed in December).
+function cfRehomeRow(cf, id, date){
+  var to = (date||'').slice(0,7);
+  if(!id || !/^\d{4}-\d{2}$/.test(to)) return;
+  Object.keys(cf).forEach(function(mk){
+    if(mk === to || mk === 'recurring') return;
+    ['income','expenses'].forEach(function(sec){
+      var arr = cf[mk] && cf[mk][sec]; if(!arr) return;
+      var i = arr.findIndex(function(e){ return e.id === id; });
+      if(i < 0) return;
+      if(!cf[to]) cf[to] = { income:[], expenses:[] };
+      if(!cf[to][sec]) cf[to][sec] = [];
+      cf[to][sec].push(arr.splice(i, 1)[0]);
+    });
+  });
+}
+// v156a: the Money In that owns a pocket-split row. New rows carry moneyInId; older ones are found by their id.
+function cfMoneyInOwner(cfId){
+  var r = (typeof loadMoneyInData === 'function' ? loadMoneyInData() : []).find(function(m){
+    return (m.splits||[]).some(function(s){ return s.cfId === cfId; });
+  });
+  return r ? r.id : null;
+}
 function cfKey(){ return cfYear+'-'+String(cfMonth+1).padStart(2,'0'); }
 
 function cfChangeMonth(dir){
@@ -754,6 +783,7 @@ function openCfEntryModal(type, editId){
       if(!_peekEntry && _peekCF.recurring && _peekCF.recurring[_peekSec]){
         _peekEntry = _peekCF.recurring[_peekSec].find(function(e){ return e.id===editId; });
       }
+      if(_peekEntry && !_peekEntry.moneyInId) _peekEntry.moneyInId = cfMoneyInOwner(editId);   // v156a
       if(_peekEntry && _peekEntry.moneyInId){
         var _miList = [];
         try{ _miList = JSON.parse(lsGet('yb_moneyin_v1')||'[]'); }catch(e){}
@@ -863,7 +893,7 @@ function openCfEntryModal(type, editId){
               safeLabel:   'Leave it alone'
             }, function(go){
               if(go && typeof _carpoolPaymentReverse === 'function'){
-                _carpoolPaymentReverse(_peekEntry.carpoolPaymentId);
+                if(!_carpoolPaymentReverse(_peekEntry.carpoolPaymentId)) return;
                 try{ if(typeof renderCashFlow === 'function') renderCashFlow(); }catch(e){}
                 if(typeof softDeleteToast === 'function'){
                   softDeleteToast({ message:'Carpool payment reversed · '+fmtR(_cpRec.amount), duration:3000 });
@@ -896,7 +926,7 @@ function openCfEntryModal(type, editId){
               safeLabel:   'Leave it alone'
             }, function(go){
               if(go && typeof window._repaymentReverse === 'function'){
-                window._repaymentReverse(_peekEntry.repayId);
+                if(!window._repaymentReverse(_peekEntry.repayId)) return;
                 try{ if(typeof renderCashFlow === 'function') renderCashFlow(); }catch(e){}
                 if(typeof softDeleteToast === 'function'){
                   softDeleteToast({ message:'Repayment reversed · '+fmtR(_rpRec.amount), duration:3000 });
@@ -998,7 +1028,7 @@ function openCfEntryModal(type, editId){
             }, function(go){
               if(go){
                 if(typeof _instalmentPayReverse === 'function'){
-                  _instalmentPayReverse(_ceInstPlan.id, _ceInstEntry.index, { silent: true });
+                  _instalmentPayReverse(_ceInstPlan.id, _ceInstEntry.index, { silent: true, pos: _ceInstPlan.paid.indexOf(_ceInstEntry) });
                 }
                 try{ if(typeof renderInst === 'function') renderInst(); }catch(e){}
                 try{ if(typeof renderFunds === 'function') renderFunds(); }catch(e){}
@@ -1011,7 +1041,7 @@ function openCfEntryModal(type, editId){
           } else {
             if(confirm('🔒 Edit from the Instalments tab instead\n\n'+_ceBody+'\n\nTap OK to mark unpaid on the plan now.\nTap Cancel to leave it alone.')){
               if(typeof _instalmentPayReverse === 'function'){
-                _instalmentPayReverse(_ceInstPlan.id, _ceInstEntry.index, { silent: false });
+                _instalmentPayReverse(_ceInstPlan.id, _ceInstEntry.index, { silent: false, pos: _ceInstPlan.paid.indexOf(_ceInstEntry) });
               }
             }
           }
@@ -1038,8 +1068,13 @@ function openCfEntryModal(type, editId){
   const dateLabel = document.getElementById('cfEntryDateLabel');
   dateField.style.display = '';
   dateLabel.textContent = isIncome ? 'Date Received' : 'Date';
-  dateInput.value = localDateStr(new Date());
-  setCfRecur(true, null);
+  // v156a: looking at an older month, start on that month's last day; the row is filed by its date.
+  const _now = new Date();
+  dateInput.value = localDateStr(cfKey() === localDateStr(_now).slice(0,7) ? _now : new Date(cfYear, cfMonth + 1, 0));
+  // v156a: "Monthly" rows are never shown or counted, yet they moved the bank, and Monthly was the default.
+  // New entries always go into their month; the choice only shows when editing an old Monthly row.
+  setCfRecur(false, null);
+  document.getElementById('cfRecurField').style.display = 'none';
 
   if(editId){
     const data = loadCFData();
@@ -1060,6 +1095,7 @@ function openCfEntryModal(type, editId){
       setCfBank(savedBank, null);
       const isRec = !!recurring.find(function(e){ return e.id===editId; });
       setCfRecur(isRec, null);
+      document.getElementById('cfRecurField').style.display = isRec ? '' : 'none';
     }
   }
 
@@ -1117,14 +1153,16 @@ function saveCfEntry(){
     data.recurring[section] = data.recurring[section] || [];
     data.recurring[section].push(entry);
   } else {
-    // Store in this month only
-    if(!data[mk]) data[mk] = { income:[], expenses:[] };
+    // v156a: store in the month of its DATE (was: the month on screen)
+    const toMk = entryDate.slice(0,7);
     if(editId){
-      data[mk][section] = (data[mk][section]||[]).filter(function(e){ return e.id!==editId; });
+      if(data[mk]) data[mk][section] = (data[mk][section]||[]).filter(function(e){ return e.id!==editId; });
       if(data.recurring) data.recurring[section] = (data.recurring[section]||[]).filter(function(e){ return e.id!==editId; });
     }
-    data[mk][section] = data[mk][section] || [];
-    data[mk][section].push(entry);
+    if(!data[toMk]) data[toMk] = { income:[], expenses:[] };
+    data[toMk][section] = data[toMk][section] || [];
+    data[toMk][section].push(entry);
+    cfYear = +toMk.slice(0,4); cfMonth = +toMk.slice(5,7) - 1;   // show the month it landed in
   }
 
   saveCFData(data);
@@ -1187,6 +1225,7 @@ function deleteCfEntry(id, type){
     if(!_peekEntry && _peekCF.recurring && _peekCF.recurring[_peekSec]){
       _peekEntry = _peekCF.recurring[_peekSec].find(function(e){ return e.id===id; });
     }
+    if(_peekEntry && !_peekEntry.moneyInId) _peekEntry.moneyInId = cfMoneyInOwner(id);   // v156a
     if(_peekEntry && _peekEntry.moneyInId){
       // Is the Money In record still alive?
       var _miList = [];
@@ -1370,7 +1409,7 @@ function deleteCfEntry(id, type){
             safeLabel:   'Leave it alone'
           }, function(goReverse){
             if(goReverse && typeof _carpoolPaymentReverse === 'function'){
-              _carpoolPaymentReverse(_peekEntry.carpoolPaymentId);
+              if(!_carpoolPaymentReverse(_peekEntry.carpoolPaymentId)) return;
               if(typeof softDeleteToast === 'function'){
                 softDeleteToast({ message:'Carpool payment reversed · '+fmtR(_cpRec.amount), duration:3000 });
               }
@@ -1404,7 +1443,7 @@ function deleteCfEntry(id, type){
             safeLabel:   'Leave it alone'
           }, function(goReverse){
             if(goReverse && typeof window._repaymentReverse === 'function'){
-              window._repaymentReverse(_peekEntry.repayId);
+              if(!window._repaymentReverse(_peekEntry.repayId)) return;
               if(typeof softDeleteToast === 'function'){
                 softDeleteToast({ message:'Repayment reversed · '+fmtR(_rpRec.amount), duration:3000 });
               }
@@ -1517,7 +1556,7 @@ function deleteCfEntry(id, type){
           }, function(goReverse){
             if(goReverse){
               if(typeof _instalmentPayReverse === 'function'){
-                _instalmentPayReverse(_cfInstPlan.id, _cfInstEntry.index, { silent: true });
+                _instalmentPayReverse(_cfInstPlan.id, _cfInstEntry.index, { silent: true, pos: _cfInstPlan.paid.indexOf(_cfInstEntry) });
               }
               try{ if(typeof renderInst === 'function') renderInst(); }catch(e){}
               try{ if(typeof renderFunds === 'function') renderFunds(); }catch(e){}
@@ -1530,7 +1569,7 @@ function deleteCfEntry(id, type){
         } else {
           if(confirm('🔒 Can\'t delete it here\n\n'+_cfBody+'\n\nTap OK to mark unpaid on the plan now.\nTap Cancel to leave it alone.')){
             if(typeof _instalmentPayReverse === 'function'){
-              _instalmentPayReverse(_cfInstPlan.id, _cfInstEntry.index, { silent: false });
+              _instalmentPayReverse(_cfInstPlan.id, _cfInstEntry.index, { silent: false, pos: _cfInstPlan.paid.indexOf(_cfInstEntry) });
             }
           }
         }

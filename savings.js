@@ -800,7 +800,7 @@ function deleteDeposit(fid,did){
             safeLabel:   'Leave it alone'
           }, function(go){
             if(go && typeof _carpoolPaymentReverse === 'function'){
-              _carpoolPaymentReverse(dep.carpoolPaymentId);
+              if(!_carpoolPaymentReverse(dep.carpoolPaymentId)) return;
               try{ if(typeof closeModal === 'function') closeModal('histModal'); }catch(e){}
               try{ renderFunds(); }catch(e){}
               if(typeof softDeleteToast === 'function'){
@@ -838,7 +838,7 @@ function deleteDeposit(fid,did){
             safeLabel:   'Leave it alone'
           }, function(goReverse){
             if(goReverse && typeof window._repaymentReverse === 'function'){
-              window._repaymentReverse(dep.repayId);
+              if(!window._repaymentReverse(dep.repayId)) return;
               if(typeof softDeleteToast === 'function'){
                 softDeleteToast({ message:'Repayment reversed · '+fmtR(_rpRec.amount), duration:3000 });
               }
@@ -1118,7 +1118,7 @@ function deleteDeposit(fid,did){
           }, function(go){
             if(go){
               if(typeof _instalmentPayReverse === 'function'){
-                _instalmentPayReverse(_instPlan.id, _instEntry.index, { silent: true });
+                _instalmentPayReverse(_instPlan.id, _instEntry.index, { silent: true, pos: _instPlan.paid.indexOf(_instEntry) });
               }
               try{ if(typeof closeModal === 'function') closeModal('histModal'); }catch(e){}
               try{ if(typeof renderInst === 'function') renderInst(); }catch(e){}
@@ -1132,7 +1132,7 @@ function deleteDeposit(fid,did){
         } else {
           if(confirm('🔒 Can\'t delete it here\n\n'+_instBody+'\n\nTap OK to mark unpaid on the plan now.\nTap Cancel to leave it alone.')){
             if(typeof _instalmentPayReverse === 'function'){
-              _instalmentPayReverse(_instPlan.id, _instEntry.index, { silent: false });
+              _instalmentPayReverse(_instPlan.id, _instEntry.index, { silent: false, pos: _instPlan.paid.indexOf(_instEntry) });
             }
           }
         }

@@ -330,7 +330,9 @@ function buildInstSchedule(startDate, num, freq){
     if(freq === 'fortnightly'){
       d.setDate(d.getDate() + 14);
     } else {
-      d.setMonth(d.getMonth() + 1);
+      // v156a: 31 Jan -> 28 Feb -> 31 Mar (setMonth alone jumped 31 Jan to 3 Mar and skipped February)
+      var _s = new Date(startDate + 'T00:00:00'), _m = _s.getMonth() + i + 1;
+      d = new Date(_s.getFullYear(), _m, Math.min(_s.getDate(), new Date(_s.getFullYear(), _m + 1, 0).getDate()));
     }
   }
   return dates;
@@ -513,7 +515,8 @@ function deleteInstPayment(planId, paidIndex){
   var dateStr = paid.date || '—';
   var body = plan.desc
            + (plan.monthToMonth ? '' : ' · Payment ' + (paidIndex+1) + ' of ' + plan.num) + '\n'
-           + amtStr + ' · ' + dateStr;
+           + amtStr + ' · ' + dateStr
+           + (paid.settleId ? '\n\nThis belongs to a settle-in-full. The whole settlement is undone.' : '');
 
   // ── HARD-BLOCK GUARD: Orphaned pocket check (2026-07-09) ────────────
   // If the pocket this payment was funded from has since been closed,
@@ -557,43 +560,10 @@ function deleteInstPayment(planId, paidIndex){
     return;
   }
 
+  // v156a: same path as Undo. The old copy here removed the Cash Flow row from the month on screen only,
+  // and never gave the money back to the pocket (it read loadFunds(), which returns nothing).
   function doDelete(){
-    var plans2 = loadInst();
-    var plan2 = plans2.find(function(p){ return p.id === planId; });
-    if(!plan2 || !plan2.paid || !plan2.paid[paidIndex]) return;
-    var paid2 = plan2.paid[paidIndex];
-
-    // Reverse the linked CF and pocket deposit
-    if(paid2.cfId){
-      try{
-        var cfData = loadCFData();
-        var mk = cfKey();
-        if(cfData[mk] && cfData[mk].expenses){
-          cfData[mk].expenses = cfData[mk].expenses.filter(function(e){ return e.id !== paid2.cfId; });
-          saveCFData(cfData);
-        }
-      }catch(e){ console.warn('[deleteInstPayment] CF delete error', e); }
-    }
-
-    if(paid2.depositId && paid2.pocketId){
-      try{
-        var funds_tmp = loadFunds();
-        var fundTmp = funds_tmp.find(function(f){ return f.id === paid2.pocketId; });
-        if(fundTmp && fundTmp.deposits){
-          fundTmp.deposits = fundTmp.deposits.filter(function(d){ return d.id !== paid2.depositId; });
-          saveFunds();
-        }
-      }catch(e){ console.warn('[deleteInstPayment] pocket delete error', e); }
-    }
-
-    // Remove the paid entry from the plan
-    plan2.paid.splice(paidIndex, 1);
-    saveInst(plans2);
-    renderInst();
-
-    if(typeof softDeleteToast === 'function'){
-      softDeleteToast({ message:'Payment deleted · ' + fmtR(paid2.amount || plan2.amt), duration:3000 });
-    }
+    _instalmentPayReverse(planId, paid.index, { pos: paidIndex });
   }
 
   if(typeof mihbConfirm === 'function'){
@@ -712,7 +682,7 @@ function confirmInstPay(){
   // ── v117: HARD-BLOCK on pocket short (mirrors v109 spend hard-block) ──
   try{
     var bal = _instPocketBalance(pocket);
-    if(bal < monthlyTotal){
+    if(Math.round(bal*100) < Math.round(monthlyTotal*100)){   // v156a: compare in cents
       alert('🔒 '+pocket.name+' only has '+fmtR(bal)+' — payment is '+fmtR(monthlyTotal)+feeBreakdown+' (short by '+fmtR(monthlyTotal - bal)+').\n\nFund the pocket first (Money In or 🔄 Move from another pocket), then try again.');
       return;
     }
@@ -765,7 +735,7 @@ function confirmInstPay(){
   // 3) Mark the instalment month paid + remember the new default pocket
   var paidRec = {
     index: (idx === -1)
-      ? (plan.paid.length > 0 ? Math.max.apply(null, plan.paid.map(function(x){ return x.index; })) + 1 : 0)
+      ? (plan.paid.length > 0 ? Math.max.apply(null, plan.paid.map(function(x){ return Number(x.index) || 0; })) + 1 : 0)
       : idx,
     date: date,
     note: note,
@@ -814,7 +784,8 @@ function _instalmentPayReverse(planId, idx, opts){
   var plans = loadInst();
   var plan  = plans.find(function(p){ return p.id === planId; });
   if(!plan) return false;
-  var payEntry = (plan.paid||[]).find(function(x){ return x.index === idx; });
+  // v156a: opts.pos = exact place in plan.paid (old payments can share an index, so an index is not enough)
+  var payEntry = opts.pos != null ? (plan.paid||[])[opts.pos] : (plan.paid||[]).find(function(x){ return x.index === idx; });
   if(!payEntry) return false;
 
   // v116: if this is a settle anchor, gather ALL sibling settle markers (same settleId)
@@ -831,7 +802,13 @@ function _instalmentPayReverse(planId, idx, opts){
 
   // 1) Remove the CF row (anchor only — non-anchors don't have cfId)
   try{
-    if(anchorEntry.cfId && typeof removeFromCF === 'function'){
+    if(anchorEntry.cfId && anchorEntry.depositId){
+      // v156a: paid from a pocket, so the bank was never touched. removeFromCF would read a pocket called
+      // "TymeBank" or "Cash" as the bank and add the money there as well.
+      var cfd = loadCFData();
+      Object.keys(cfd).forEach(function(mk){ if(cfd[mk] && cfd[mk].expenses) cfd[mk].expenses = cfd[mk].expenses.filter(function(e){ return e.id !== anchorEntry.cfId; }); });
+      saveCFData(cfd);
+    } else if(anchorEntry.cfId && typeof removeFromCF === 'function'){
       removeFromCF(anchorEntry.cfId);
     }
   }catch(e){ console.warn('[instReverse] removeFromCF failed', e); }
@@ -857,7 +834,7 @@ function _instalmentPayReverse(planId, idx, opts){
   if(settleId){
     plan.paid = (plan.paid||[]).filter(function(x){ return x.settleId !== settleId; });
   } else {
-    plan.paid = (plan.paid||[]).filter(function(x){ return x.index !== idx; });
+    plan.paid = (plan.paid||[]).filter(function(x){ return x !== payEntry; });
   }
   saveInst(plans);
 

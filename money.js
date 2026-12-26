@@ -249,23 +249,15 @@ function _lendReverse(lendId, opts){
   // 2) Remove the CF expense row DIRECTLY (no removeFromCF → no bank touch)
   if(typeof loadCFData === 'function' && typeof saveCFData === 'function'){
     var cfData = loadCFData();
-    var mk = (rec.date||'').slice(0,7);
     var removed = 0;
-    ['expenses'].forEach(function(sec){
-      if(cfData[mk] && cfData[mk][sec]){
-        var b = cfData[mk][sec].length;
-        cfData[mk][sec] = cfData[mk][sec].filter(function(e){
-          return e.id !== rec.cfId && e.lendId !== lendId;
-        });
-        removed += (b - cfData[mk][sec].length);
-      }
-      if(cfData.recurring && cfData.recurring[sec]){
-        var rb = cfData.recurring[sec].length;
-        cfData.recurring[sec] = cfData.recurring[sec].filter(function(e){
-          return e.id !== rec.cfId && e.lendId !== lendId;
-        });
-        removed += (rb - cfData.recurring[sec].length);
-      }
+    // v156a: look in every month (and 'recurring'). A loan whose date was edited could leave its row in the old month.
+    Object.keys(cfData).forEach(function(mk){
+      if(!cfData[mk] || !cfData[mk].expenses) return;
+      var b = cfData[mk].expenses.length;
+      cfData[mk].expenses = cfData[mk].expenses.filter(function(e){
+        return e.id !== rec.cfId && e.lendId !== lendId;
+      });
+      removed += (b - cfData[mk].expenses.length);
     });
     if(removed > 0) saveCFData(cfData);
   }
@@ -870,6 +862,44 @@ function confirmExternalRepay(){
 }
 
 
+// v156a: what is still owing on each loan, following which payment settled which loan. Used by the carpool
+// statement (cpLoanTotals). Returns { loanId: owing }.
+//   - A repayment that ticked loans (origBorrowFlipIds) paid for those; only its left-over can go to other loans.
+//   - direct = { loanId: cash }: loans finished by a carpool Mark Paid or a credit. The rest of such a loan
+//     (its amount minus that cash) came from an earlier part repayment and is taken out of the left-overs first.
+//   - Repayments from before ticking was recorded (no list) are matched to the loans ticked paid, oldest first.
+//   - A loan ticked paid with no trace at all is settled, and uses up nothing.
+function loanOwing(entries, direct){
+  direct = direct || {};
+  var loans = [], reps = [], flipped = {}, pool = 0, legacy = 0, out = {};
+  (entries||[]).forEach(function(e){
+    if(!e || e.iOwe || e.type === 'iowe') return;
+    (e.type === 'repay' ? reps : loans).push(e);
+  });
+  loans.sort(function(a,b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  reps.forEach(function(r){
+    if(!Array.isArray(r.origBorrowFlipIds)){ legacy += Number(r.amount||0); return; }
+    var left = Number(r.amount||0);
+    loans.forEach(function(l){ if(r.origBorrowFlipIds.indexOf(l.id) > -1){ flipped[l.id] = true; left -= Number(l.amount||0); } });
+    pool += Math.max(0, left);
+  });
+  loans.forEach(function(l){
+    if(!l.paid) return;
+    out[l.id] = 0;
+    if(direct[l.id] != null){
+      var need = Math.max(0, Number(l.amount||0) - direct[l.id]), t = Math.min(pool, need);
+      pool -= t; legacy = Math.max(0, legacy - (need - t));
+    } else if(!flipped[l.id]) legacy = Math.max(0, legacy - Number(l.amount||0));
+  });
+  pool += legacy;
+  loans.forEach(function(l){
+    if(l.paid) return;
+    var use = Math.min(pool, Number(l.amount||0)); pool -= use;
+    out[l.id] = Math.round((Number(l.amount||0) - use) * 100) / 100;
+  });
+  return out;
+}
+
 function calcPersonTotals(entries, isCarpool){
   // Rewritten 2026-08-10. Old version treated `paid:true` as "contributes
   // zero" AND, separately, let explicit repay-type entries subtract their
@@ -1180,11 +1210,11 @@ function renderMoneyOwed(){
     // Entry rows
     const entryRows = (p.entries||[]).slice().sort(function(a,b){ return a.date < b.date ? -1 : 1; }).map(function(e){
       const editFn   = p.tag === 'carpool'
-        ? 'openEditBorrowModal(\''+p.key+'\',\''+e.id+'\')'
-        : 'openEditExternalBorrowModal(\''+p.key+'\',\''+e.id+'\')';
+        ? 'openEditBorrowModal(\''+_jsq(p.key)+'\',\''+e.id+'\')'
+        : 'openEditExternalBorrowModal(\''+_jsq(p.key)+'\',\''+e.id+'\')';
       const delFn    = p.tag === 'carpool'
-        ? 'deleteBorrowEntry(\''+p.key+'\',\''+e.id+'\')'
-        : 'deleteBorrowEntryUnified(\'__ext__'+p.key+'\',\''+e.id+'\')';
+        ? 'deleteBorrowEntry(\''+_jsq(p.key)+'\',\''+e.id+'\')'
+        : 'deleteBorrowEntryUnified(\'__ext__'+_jsq(p.key)+'\',\''+e.id+'\')';
       const actionBtns = '<span onclick="'+editFn+'" style="cursor:pointer;color:var(--muted);font-size:13px;padding:2px 5px;" title="Edit">✏️</span>'
         +'<span onclick="'+delFn+'" style="cursor:pointer;color:var(--muted);font-size:13px;padding:2px 5px;" title="Delete">🗑</span>';
       if(e.type==='repay') return ''; // repayments hidden from mini statement
@@ -1195,9 +1225,9 @@ function renderMoneyOwed(){
     }).join('');
 
     const repayBtn = p.tag === 'external' && !settled
-      ? '<button onclick="openExternalRepayModal(\''+p.key+'\')" style="padding:7px 14px;background:#0e1a2e;border:1px solid #7090f0;border-radius:6px;color:#7090f0;font-family:\'DM Mono\',monospace;font-size:11px;letter-spacing:1px;cursor:pointer;">↩ They paid me</button>'
+      ? '<button onclick="openExternalRepayModal(\''+_jsq(p.key)+'\')" style="padding:7px 14px;background:#0e1a2e;border:1px solid #7090f0;border-radius:6px;color:#7090f0;font-family:\'DM Mono\',monospace;font-size:11px;letter-spacing:1px;cursor:pointer;">↩ They paid me</button>'
       : (p.tag === 'carpool' && !settled
-          ? '<button onclick="openRepayModal(\''+p.key+'\')" style="padding:7px 14px;background:#0e1a2e;border:1px solid #7090f0;border-radius:6px;color:#7090f0;font-family:\'DM Mono\',monospace;font-size:11px;letter-spacing:1px;cursor:pointer;">↩ Repayment</button>'
+          ? '<button onclick="openRepayModal(\''+_jsq(p.key)+'\')" style="padding:7px 14px;background:#0e1a2e;border:1px solid #7090f0;border-radius:6px;color:#7090f0;font-family:\'DM Mono\',monospace;font-size:11px;letter-spacing:1px;cursor:pointer;">↩ Repayment</button>'
           : '');
     // v149j — gates on the explicit iOweThem flag now, not isHistorical
     // (a historical RECEIVABLE must never show this button — it would let
@@ -1205,7 +1235,7 @@ function renderMoneyOwed(){
     // way). Name is no longer hardcoded to "her" so this works for anyone
     // this direction applies to, not only the one person it was built for.
     const payDebtBtn = (p.tag === 'external' && !settled && p.iOweThem)
-      ? '<button onclick="openPayDebtModal(\''+p.key+'\')" style="padding:7px 14px;background:#2e0a0a;border:1px solid #8a1010;border-radius:6px;color:#f23060;font-family:\'DM Mono\',monospace;font-size:11px;letter-spacing:1px;cursor:pointer;font-weight:700;">↑ Pay '+p.name+'</button>'
+      ? '<button onclick="openPayDebtModal(\''+_jsq(p.key)+'\')" style="padding:7px 14px;background:#2e0a0a;border:1px solid #8a1010;border-radius:6px;color:#f23060;font-family:\'DM Mono\',monospace;font-size:11px;letter-spacing:1px;cursor:pointer;font-weight:700;">↑ Pay '+p.name+'</button>'
       : '';
 
     const cardIdx = window._moPersonMap ? Object.keys(window._moPersonMap).length : 0;
@@ -1252,12 +1282,12 @@ function renderMoneyOwed(){
           // this, a stale repayment silently distorts the running total.
           var _rc = (p.entries||[]).filter(function(e){ return !e._deleted && e.type==='repay'; }).length;
           if(_rc === 0) return '';
-          return '<button onclick="openRepaymentsManager(\''+p.key+'\',\''+p.tag+'\')" style="padding:7px 14px;background:#0e2e1a;border:1px solid #3a5a00;border-radius:6px;color:var(--accent);font-family:\'DM Mono\',monospace;font-size:11px;letter-spacing:1px;cursor:pointer;">↩ Repayments ('+_rc+')</button>';
+          return '<button onclick="openRepaymentsManager(\''+_jsq(p.key)+'\',\''+p.tag+'\')" style="padding:7px 14px;background:#0e2e1a;border:1px solid #3a5a00;border-radius:6px;color:var(--accent);font-family:\'DM Mono\',monospace;font-size:11px;letter-spacing:1px;cursor:pointer;">↩ Repayments ('+_rc+')</button>';
         })()
-        +'<button onclick="openAddMoreBorrowModal(\''+p.key+'\',\''+p.tag+'\')" style="padding:7px 14px;background:#1a0e2e;border:1px solid #a78bfa;border-radius:6px;color:#a78bfa;font-family:\'DM Mono\',monospace;font-size:11px;letter-spacing:1px;cursor:pointer;">➕ More Borrowed</button>'
-        +'<button onclick="openHistoricalBorrowModal(\''+p.key+'\',\''+p.tag+'\')" style="padding:7px 14px;background:#2e1a1a;border:1px solid #7a4a4a;border-radius:6px;color:#d2a599;font-family:\'DM Mono\',monospace;font-size:11px;letter-spacing:1px;cursor:pointer;">📋 Add Historical</button>'
+        +'<button onclick="openAddMoreBorrowModal(\''+_jsq(p.key)+'\',\''+p.tag+'\')" style="padding:7px 14px;background:#1a0e2e;border:1px solid #a78bfa;border-radius:6px;color:#a78bfa;font-family:\'DM Mono\',monospace;font-size:11px;letter-spacing:1px;cursor:pointer;">➕ More Borrowed</button>'
+        +'<button onclick="openHistoricalBorrowModal(\''+_jsq(p.key)+'\',\''+p.tag+'\')" style="padding:7px 14px;background:#2e1a1a;border:1px solid #7a4a4a;border-radius:6px;color:#d2a599;font-family:\'DM Mono\',monospace;font-size:11px;letter-spacing:1px;cursor:pointer;">📋 Add Historical</button>'
         +'<button onclick="exportPersonPDF(this)" style="padding:7px 14px;background:#1a1a00;border:1px solid #5a4a00;border-radius:6px;color:#f2a830;font-family:\'DM Mono\',monospace;font-size:11px;letter-spacing:1px;cursor:pointer;transition:opacity .15s;" onmouseover="this.style.opacity=\'.75\'" onmouseout="this.style.opacity=\'1\'">⬇ PDF</button>'
-        +(settled && p.key ? '<button onclick="archiveExternalPerson(\''+p.key+'\',\''+p.tag+'\')" style="padding:7px 14px;background:#1a1a1a;border:1px solid #333;border-radius:6px;color:var(--muted);font-family:\'DM Mono\',monospace;font-size:11px;letter-spacing:1px;cursor:pointer;" onmouseover="this.style.color=\'#888\'" onmouseout="this.style.color=\'#555\'">📦 Archive</button>' : '')
+        +(settled && p.key ? '<button onclick="archiveExternalPerson(\''+_jsq(p.key)+'\',\''+p.tag+'\')" style="padding:7px 14px;background:#1a1a1a;border:1px solid #333;border-radius:6px;color:var(--muted);font-family:\'DM Mono\',monospace;font-size:11px;letter-spacing:1px;cursor:pointer;" onmouseover="this.style.color=\'#888\'" onmouseout="this.style.color=\'#555\'">📦 Archive</button>' : '')
       +'</div>';
     container.appendChild(card);
   });
@@ -1629,6 +1659,8 @@ function stripEmoji(s){
   return r.replace(/s+/g,' ').trim();
 }
 
+// v156a: a name used inside onclick="fn('...')" (Dean O'Brien's buttons did nothing before).
+function _jsq(t){ return escHtml(String(t == null ? '' : t).replace(/\\/g,'\\\\').replace(/'/g,"\\'")); }
 function fmtR(n){
   // v149d: round to cents, then normalize -0 to 0, before formatting.
   // Number.prototype.toLocaleString() keeps a minus sign on a negative
@@ -1658,6 +1690,7 @@ function fmtR(n){
 // navigation or prevent sibling renders in the same tab from running.
 function _renderTabSafely(tab){
   if(tab==='home')       _safeCall(typeof renderHome==='function'?renderHome:null, 'renderHome');
+  if(tab==='insights')   _safeCall(typeof renderInsights==='function'?renderInsights:null, 'renderInsights');
   if(tab==='carpool')    _safeCall(typeof renderCarpool==='function'?renderCarpool:null, 'renderCarpool');
   if(tab==='savings'){
     _safeCall(typeof renderFunds==='function'?renderFunds:null, 'renderFunds');
@@ -1710,7 +1743,7 @@ function _safeCall(fn, label){
 
 // v152b: screens that belong together. `top` = which top-bar tab lights up.
 var TAB_GROUPS = [
-  { top:'home',    tabs:[['home','Today'],['odin','Odin'],['audit','Audit']] },
+  { top:'home',    tabs:[['home','Today'],['insights','Insights'],['odin','Odin'],['audit','Audit']] },
   { top:'savings', tabs:[['savings','Pockets'],['money','Owed to me'],['instalments','Instalments']] },
   { top:'more',    tabs:[['cashflow','Cash Flow'],['reports','Reports']] }
 ];
@@ -2015,8 +2048,8 @@ function openRepaymentsManager(personKey, tag){
       .sort(function(a,b){ return a.date < b.date ? -1 : 1; })
       .map(function(e){
         var delFn = tag === 'carpool'
-          ? "deleteRepayFromManager('" + personKey + "','" + e.id + "','carpool')"
-          : "deleteRepayFromManager('" + personKey + "','" + e.id + "','external')";
+          ? "deleteRepayFromManager('" + _jsq(personKey) + "','" + e.id + "','carpool')"
+          : "deleteRepayFromManager('" + _jsq(personKey) + "','" + e.id + "','external')";
         var acct = e.account
           ? ' <span style="font-size:11px;background:#1a0e2e;border:1px solid #3a2060;border-radius:6px;padding:1px 4px;color:#a78bfa;">' + e.account + '</span>'
           : '';
@@ -2107,6 +2140,7 @@ function updateLinkedCFEntry(cfId, newAmount, newDate, personName){
     cfData[foundMk][foundSec] = cfData[foundMk][foundSec].map(function(e){
       return e.id === cfId ? found : e;
     });
+    if(newDate) cfRehomeRow(cfData, cfId, newDate);   // v156a
     saveCFData(cfData);
     if(typeof renderCashFlow === 'function'){ try{ renderCashFlow(); }catch(e){} }
   }catch(e){ console.warn('updateLinkedCFEntry failed:', e); }

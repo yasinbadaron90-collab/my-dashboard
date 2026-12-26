@@ -407,6 +407,12 @@ function renderCashFlow(){
   }
   expenseContainer.innerHTML = expenseHTML;
 
+  // v156a: rows saved as "Monthly" were invisible. List them so they can be put in their month or deleted.
+  var _stuck = document.getElementById('cfStuckRows');
+  if(!_stuck){ _stuck = document.createElement('div'); _stuck.id = 'cfStuckRows'; expenseContainer.parentNode.insertBefore(_stuck, expenseContainer.nextSibling); }
+  _stuck.innerHTML = (recurIncome.length + recurExpenses.length) ? '<div style="padding:12px 14px;font-size:12px;line-height:1.5;color:#f2a830;border-top:1px solid var(--border);">Saved as Monthly, not counted in any month. Tap ✏️ and pick "This month only" to count it, or ✕ to delete it.</div>'
+    + recurIncome.map(function(e){ return cfRow(e, 'income', true); }).join('') + recurExpenses.map(function(e){ return cfRow(e, 'expense', true); }).join('') : '';
+
   // ── RENDER SAVINGS ALLOCATIONS SECTION ──
   const savingsContainer = document.getElementById('cfSavingsAllocRows');
   if(savingsContainer){
@@ -513,7 +519,7 @@ function cfRow(e, type, isRecur){
   var labelStyle = fullBright ? 'color:var(--text);' : 'color:var(--muted);';
   var amtStyle = fullBright ? 'color:'+color+';' : 'color:var(--muted);';
   return '<div style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--border);'+rowStyle+'">'
-    +'<span style="font-size:18px;flex-shrink:0;">'+e.icon+'</span>'
+    +'<span style="font-size:18px;flex-shrink:0;">'+(e.icon||'•')+'</span>'
     +'<div style="flex:1;min-width:0;">'
       +'<div style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'+labelStyle+'">'+escHtml(e.label)+'</div>'
       +subLine
@@ -532,7 +538,7 @@ function cfAutoRow(e){
   const sign  = isIncome ? '+' : '−';
   const color = isIncome ? '#c8f230' : '#f2a830';
   return '<div style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--border);opacity:.85;">'
-    +'<span style="font-size:18px;flex-shrink:0;">'+e.icon+'</span>'
+    +'<span style="font-size:18px;flex-shrink:0;">'+(e.icon||'•')+'</span>'
     +'<div style="flex:1;min-width:0;">'
       +'<div style="font-size:12px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+escHtml(e.label)+'</div>'
       +'<div style="font-size:11px;color:#3a5a00;letter-spacing:1px;">'+(sourceLabel[e.source]||'Auto-imported')+'</div>'
