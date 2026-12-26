@@ -101,7 +101,7 @@ function buildInstalmentsPDF(plans){
       (p.dates||[]).forEach(function(ds, i){
         if(paidIdxs.indexOf(i) > -1) return;
         totalRemaining += p.amt;
-        if(ds.slice(0,7) === thisMonthKey) dueThisMonth += p.amt;
+        if(ds.slice(0,7) === thisMonthKey) dueThisMonth += monthlyTotal;   // v156b: fee included, same as the screen
       });
     }
   });
@@ -184,6 +184,42 @@ function planRemaining(p){
 // Same test Odin's alert rule already used; the tiles/card/PDF just never applied it.
 function _m2mPaidInMonth(plan, ym){
   return (plan.paid||[]).some(function(x){ return x && x.date && String(x.date).slice(0,7) === ym; });
+}
+
+// v156b: every unpaid instalment and debit order up to `until`, late ones included. The one list behind Insights,
+// Needs attention, Odin and the reminders line. [{ date, plan, index, amount (fee included), auto, late }]
+// A monthly debit looks one month back, so an unpaid one does not vanish on the 1st (only for plans already in use by then).
+function instDueBills(today, until){
+  var out = [], mis = (typeof loadMoneyInData === 'function') ? loadMoneyInData() : [];
+  var word = function(t){ return String(t||'').trim().toLowerCase().split(/\s+/)[0]; };
+  // Paid straight from a salary (Money In > her subscriptions): same first word and amount, in the debit's own pay cycle.
+  // Only the first debit in a cycle can be covered this way. The December cycle is long enough to hold two.
+  var fromSalary = function(p, ds, prev){
+    var cyc = planCycleFor(ds);
+    return mis.some(function(m){ return planInCycle(m.date, cyc) && !planInCycle(prev, cyc) && (m.subs||[]).some(function(x){
+      return !x.debtKey && word(x.label) === word(p.desc) && Math.abs(Number(x.amount) - _planMonthlyTotal(p)) < 0.01; }); });
+  };
+  loadInst().forEach(function(p){
+    if(p.monthToMonth || p.planType === 'autoDebit'){
+      if(!p.debitDay) return;
+      var t = new Date(today + 'T00:00:00');
+      for(var i = -1; i < 3; i++){
+        var y = t.getFullYear(), m = t.getMonth() + i;
+        var at = function(mm){ return localDateStr(new Date(y, mm, Math.min(p.debitDay, new Date(y, mm + 1, 0).getDate()))); };
+        var ds = at(m), ym = ds.slice(0,7);
+        if(ds > until || _m2mPaidInMonth(p, ym) || fromSalary(p, ds, at(m - 1))) continue;
+        if(i === -1 && !(p.paid||[]).some(function(x){ return x && x.date && String(x.date).slice(0,7) < ym; })) continue;
+        out.push({ date:ds, plan:p, index:-1, amount:_planMonthlyTotal(p), auto:true, late: ds < today });
+      }
+      return;
+    }
+    if(p.num && (p.paid||[]).length >= p.num) return;   // finished, same test as the Instalments tab
+    var paid = (p.paid||[]).map(function(x){ return x.index; });
+    (p.dates||[]).forEach(function(ds, i){
+      if(paid.indexOf(i) < 0 && ds <= until) out.push({ date:ds, plan:p, index:i, amount:_planMonthlyTotal(p), auto:false, late: ds < today });
+    });
+  });
+  return out.sort(function(a, b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
 }
 
 function _planMonthlyTotal(plan){
@@ -1091,7 +1127,7 @@ function renderInst(){
       p.dates.forEach(function(ds, i){
         if(paidIdxs.indexOf(i) > -1) return;
         totalRem += p.amt;
-        if(ds.slice(0,7) === thisMonth) totalDueMonth += p.amt;
+        if(ds.slice(0,7) === thisMonth) totalDueMonth += monthlyTotal;   // v156b: fee included, as on each row
       });
     }
   });
@@ -1179,12 +1215,12 @@ function buildInstCard(plan, isTarget, isCleared){
     '<div style="background:'+c.bg+';padding:14px 16px;border-bottom:1px solid '+c.border+';display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">'
       +'<div>'
         +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">'
-          +'<span style="font-size:11px;padding:2px 9px;border-radius:100px;background:'+c.border+';color:'+c.text+';letter-spacing:1.5px;text-transform:uppercase;">'+(INST_PROV_ICON[plan.provider]||'📄')+' '+plan.provider+'</span>'
+          +(plan.provider ? '<span style="font-size:11px;padding:2px 9px;border-radius:100px;background:'+c.border+';color:'+c.text+';letter-spacing:1.5px;text-transform:uppercase;">'+(INST_PROV_ICON[plan.provider]||'📄')+' '+plan.provider+'</span>' : '')
           +(isM2M ? '<span style="font-size:11px;padding:2px 9px;border-radius:100px;background:#1a1000;color:#f2c830;border:1px solid #6a4a00;letter-spacing:1.5px;">∞ ONGOING</span>' : '')
           +(isTarget && !isM2M ? '<span style="font-size:11px;padding:2px 9px;border-radius:100px;background:#0d1a00;color:var(--accent);border:1px solid #3a5a00;letter-spacing:1.5px;">❄️ ATTACK FIRST</span>' : '')
           +(isCleared ? '<span style="font-size:11px;padding:2px 9px;border-radius:100px;background:#0d1a00;color:var(--accent);border:1px solid #3a5a00;letter-spacing:1.5px;">✓ CLEARED</span>' : '')
         +'</div>'
-        +'<div style="font-family:\'Syne\',sans-serif;font-weight:700;font-size:17px;color:var(--text);">'+plan.desc+'</div>'
+        +'<div style="font-family:\'Syne\',sans-serif;font-weight:700;font-size:17px;color:#efefef;">'+plan.desc+'</div>'
         +'<div style="font-size:11px;color:var(--muted);margin-top:2px;letter-spacing:1px;">'+subLabel+'</div>'
       +'</div>'
       +'<div style="text-align:right;flex-shrink:0;">'
@@ -1340,7 +1376,11 @@ function openInstM2MPay(planId){
   if(!plan) return;
   document.getElementById('instPayPlanId').value = planId;
   document.getElementById('instPayIndex').value = -1; // -1 = M2M
-  document.getElementById('instPayDate').value = localDateStr(new Date());
+  // v156b: a payment counts for the month of its date. Paying December's debit on 2 January must be dated in December,
+  // else December stays unpaid and January looks paid.
+  var _td = localDateStr(new Date());
+  var _old = instDueBills(_td, _td).find(function(b){ return b.plan.id === planId && b.late && b.date.slice(0,7) < _td.slice(0,7); });
+  document.getElementById('instPayDate').value = _old ? _old.date : _td;
   document.getElementById('instPayNote').value = '';
   var _fee = Number(plan.serviceFee||0);
   var _amtStr = _fee > 0

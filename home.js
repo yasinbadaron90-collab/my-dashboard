@@ -125,6 +125,7 @@ function loadPlan(){
         stipendEnd: saved.stipendEnd || PLAN_DEFAULTS.stipendEnd,
         notes: saved.notes || '',
         wifeSubs: Array.isArray(saved.wifeSubs) ? saved.wifeSubs : JSON.parse(JSON.stringify(PLAN_DEFAULTS.wifeSubs)),
+        spendPockets: Array.isArray(saved.spendPockets) ? saved.spendPockets : [],   // v156b: pockets for day to day spending (Insights)
         wifePocketId: saved.wifePocketId || null,   // v150u: pocket that carpool fills for her monthly money
         decPayDay: saved.decPayDay || PLAN_DEFAULTS.decPayDay   // v150v
       };
@@ -809,7 +810,7 @@ function _renderHomeZone1Money(){
     +     '</div>'
     +     '<div class="home-zone-meta">'+bankNote+'</div>'
     +   '</div>'
-    +   '<div class="home-total-line">'+fmtR(grandTotal)+'<small>'+(heldLine ? 'your own money' : 'across pockets')+'</small></div>'
+    +   '<div class="home-total-line'+(fmtR(grandTotal).length > 11 ? ' long' : '')+'">'+fmtR(grandTotal)+'<small>'+(heldLine ? 'your own money' : 'across pockets')+'</small></div>'
     +   (heldLine ? '<div style="font-size:12px;color:#f2a830;margin:-4px 0 10px;">'+heldLine+'</div>' : '')
     +   '<div class="home-pocket-strip">'+pocketCards+'</div>'
     +   '<div class="home-money-actions">'
@@ -847,6 +848,7 @@ function _homeOpenPocket(fundId){
 var _ALERT_STATE_KEY = 'yb_alert_state_v1';
 
 function _alertKey(a){
+  if(a.key) return a.key;   // v156b: dated alerts. Their text changes daily ("in 3 days"), so a snooze was forgotten the next day
   return (a.tab || '') + '|' + (a.text || '');
 }
 function _alertLoadState(){
@@ -910,6 +912,7 @@ function _renderHomeZone2Alerts(){
   var snoozedCount = 0;
   var dismissedCount = 0;
   var alerts = allAlerts.filter(function(a){
+    if(a.level === 'green' || a.goal) return false;   // v156b: good news and long-term goals live on Odin and Insights
     var s = state[_alertKey(a)];
     if(s && s.state === 'dismissed'){ dismissedCount++; return false; }
     if(s && s.state === 'snoozed' && s.until && new Date(s.until) > new Date()){

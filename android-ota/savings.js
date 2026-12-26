@@ -20,7 +20,8 @@ try { loadFunds(); window.funds=funds; } catch(e){}
 function remaining(f){return Math.max(0,f.goal-fundTotal(f));}
 function pct(f){return Math.min(100,(fundTotal(f)/f.goal)*100);}
 function weeksLeft(f){return Math.ceil(remaining(f)/(f.weekly||200));}
-function etaDate(f){const d=new Date();d.setDate(d.getDate()+weeksLeft(f)*7);return d.toLocaleDateString('en-ZA',{day:'2-digit',month:'short',year:'numeric'});}
+// v156b: from the pocket's real growth (insPace), same as Insights. It used to assume R200 a week when nothing was set.
+function etaDate(f){ return !(f.goal > 0) ? 'no goal set' : insWhenText(insPace(f, f.goal)).toLowerCase().replace(/^around (\w)/, function(m, c){ return 'around ' + c.toUpperCase(); }); }
 
 // ── Deadline status for a fund ──────────────────────────────────────────────
 // Returns { state, color, bg, border, label } where state is one of:

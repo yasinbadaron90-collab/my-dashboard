@@ -14,6 +14,8 @@ function odinRefreshIfOpen(){
   // Runs once, after the save has finished writing all its records.
   clearTimeout(_screenRefreshT);
   _screenRefreshT = setTimeout(function(){
+    var old = document.getElementById('reminderBanner');
+    if(old){ old.remove(); _safeCall(checkReminders, 'checkReminders'); }   // a bill just paid should not stay on the line
     var p = document.querySelector('.page.active'), id = p && p.id;
     if(id === 'page-home') _safeCall(renderHome, 'renderHome');
     else if(id === 'page-insights') _safeCall(renderInsights, 'renderInsights');
@@ -158,6 +160,7 @@ function _renderOdinTabSnapshot(mk){
     });
     var extD = loadExternalBorrows();
     Object.values(extD).forEach(function(p){
+      if(p.iOweThem === true) return;   // v156b: money he owes is not owed to him
       var ct = calcPersonTotals(p.entries, false);
       totalOwed += Math.max(0, ct.borrowed - ct.repaid);
     });
@@ -264,7 +267,7 @@ function buildOdinLaunchAlerts(){
       var text = daysLeft < 0
         ? car.name+' service OVERDUE by '+Math.abs(daysLeft)+' days'
         : car.name+' service due in '+daysLeft+' days';
-      alerts.push({ level:level, text:text, tab:'cars',
+      alerts.push({ level:level, late: daysLeft < 0, days: daysLeft, key: 'svc|' + car.name + '|' + localDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysLeft)) + (daysLeft < 0 ? '|late' : ''), text:text, tab:'cars',
         actions:[{ label:'Go to Cars', fn: function(){ goToTab('cars'); } }]
       });
     });
@@ -350,75 +353,38 @@ function buildOdinLaunchAlerts(){
     });
   }catch(e){}
 
-  // ── Instalments due ──
+  // ── Bills (v156b: shared list, late ones included, fee included) ──
   try{
-    var plans = (typeof loadInst==='function') ? loadInst() : [];
-    var nowMonthKey = localDateStr(now).slice(0,7); // 'YYYY-MM'
-    plans.forEach(function(plan){
-      var planId = plan.id;
-
-      // ─── Auto-debit / month-to-month plans (e.g. MTN) — v114 5-day reminder
-      if(plan.planType === 'autoDebit' || plan.monthToMonth){
-        if(!plan.debitDay) return;
-        var paidThisMonth = (plan.paid||[]).some(function(p){
-          return p.date && p.date.slice(0,7) === nowMonthKey;
-        });
-        if(paidThisMonth) return;
-        // Compute this month's debit date (clamp to last day of month)
-        var y = now.getFullYear(), m = now.getMonth();
-        var lastDay = new Date(y, m+1, 0).getDate();
-        var safeDay = Math.min(plan.debitDay, lastDay);
-        var debitDate = new Date(y, m, safeDay);
-        var daysLeft = Math.round((debitDate - now) / 86400000);
-        if(daysLeft >= 0 && daysLeft <= 5){
-          var pocketName = null;
-          if(plan.fundingPocketId && typeof loadFunds === 'function'){
-            try{
-              var pf = (loadFunds()||[]).find(function(f){ return f && f.id === plan.fundingPocketId; });
-              if(pf) pocketName = pf.name;
-            }catch(e){}
-          }
-          var pocketHint = pocketName ? ' — fund '+pocketName : '';
-          var whenStr = daysLeft === 0 ? 'today' : (daysLeft === 1 ? 'tomorrow' : 'in '+daysLeft+' days');
-          var lvl = daysLeft <= 1 ? 'red' : 'amber';
-          alerts.push({
-            level: lvl,
-            text: plan.desc+' ('+fmtR(plan.amt)+') debits '+whenStr+pocketHint,
-            tab: 'instalments',
-            actions: [
-              { label:'Mark Paid', fn: function(){
-                if(typeof openInstM2MPay === 'function'){ openInstM2MPay(planId); }
-                else { goToTab('instalments'); }
-              }},
-              { label:'View', fn: function(){ goToTab('instalments'); } }
-            ]
-          });
-        }
-        return; // skip the fixed-schedule loop for this plan
-      }
-
-      // ─── Fixed-schedule plans (existing behaviour, untouched)
-      var paidIdxs = (plan.paid||[]).map(function(p){ return p.index; });
-      (plan.dates||[]).forEach(function(ds,i){
-        if(paidIdxs.indexOf(i)>-1) return;
-        var dueDate = new Date(ds+'T00:00:00');
-        var daysLeft = Math.round((dueDate-now)/86400000);
-        if(daysLeft>=0 && daysLeft<=14){
-          alerts.push({ level:'red', text: plan.desc+' — '+fmtR(plan.amt)+' due in '+daysLeft+' days', tab:'instalments',
-            actions:[
-              { label:'View', fn: function(){ goToTab('instalments'); } },
-              { label:'Delete plan', fn: function(){
-                if(confirm('Delete instalment plan "'+plan.desc+'"? This cannot be undone.')){
-                  deleteInstPlan(planId);
-                  renderOdinTab();
-                }
-              }}
-            ]
-          });
-        }
-      });
+    var _today = localDateStr(now), _in14 = new Date(now); _in14.setDate(_in14.getDate() + 14);
+    instDueBills(_today, localDateStr(_in14)).forEach(function(b){
+      var n = Math.round((new Date(b.date + 'T00:00:00') - now) / 86400000);
+      if(b.auto && n > 5) return;
+      var pk = b.plan.fundingPocketId && (funds||[]).find(function(f){ return f.id === b.plan.fundingPocketId && !f._deleted; });
+      var when = b.late ? (b.auto ? 'not marked paid' : (-n) + (n === -1 ? ' day' : ' days') + ' late') : n === 0 ? 'due today' : n === 1 ? 'due tomorrow' : 'due in ' + n + ' days';
+      alerts.push({ level: b.late || n < 3 ? 'red' : 'amber', late: b.late, days: n, key: 'bill|' + b.plan.id + '|' + b.date + (b.late ? '|late' : ''),
+        text: b.plan.desc + ', ' + fmtR(b.amount) + ', ' + when + (pk ? ' (from ' + pk.name + ')' : ''), tab:'instalments',
+        actions:[
+          { label:'Mark Paid', fn: function(){ if(b.index < 0) openInstM2MPay(b.plan.id); else openInstPayModal(b.plan.id, b.index); } },
+          { label:'View', fn: function(){ goToTab('instalments'); } }
+        ] });
     });
-  }catch(e){}
+  }catch(e){ console.warn('[odin] bills skipped', e); }
+
+  // ── Licences and school dates (v156b: were only on the reminders line) ──
+  try{
+    var _dated = function(ds, what, tab, warn){
+      if(!ds) return;
+      var n = Math.round((new Date(ds + 'T00:00:00') - now) / 86400000);
+      if(isNaN(n) || n > warn || (tab === 'school' && n < 0)) return;
+      alerts.push({ level: n <= (tab === 'school' ? 2 : 14) ? 'red' : 'amber', late: n < 0, days: n, key: tab + '|' + what + '|' + ds + (n < 0 ? '|late' : ''), tab: tab,
+        text: what + (n < 0 ? ' ran out ' + (-n) + ' days ago' : n === 0 ? ' is today' : n === 1 ? ' is tomorrow' : ' in ' + n + ' days'),
+        actions:[{ label: tab === 'school' ? 'Go to School' : 'Go to Cars', fn: function(){ goToTab(tab); } }] });
+    };
+    loadCarsData().forEach(function(c){ _dated(c.licenceExpiry, c.name + ' licence disc', 'cars', 60); });
+    loadDrivers().forEach(function(d){ _dated(d.expiry, d.name + ' driver’s licence', 'cars', 60); });
+    var _sd = getSchoolDone();
+    loadSchoolEvents().forEach(function(e){ if(_sd.indexOf(e.id) < 0) _dated(e.date, [e.subject || e.subjects, e.title || e.type].filter(Boolean).join(' '), 'school', 7); });
+  }catch(e){ console.warn('[odin] dates skipped', e); }
 
   // ── Savings funds low ──
   try{
@@ -430,18 +396,9 @@ function buildOdinLaunchAlerts(){
           actions:[{ label:'View', fn: function(){ goToTab('savings'); } }]
         });
       } else if(pct < 0.2){
-        var fId = f.id;
-        alerts.push({ level:'amber', text:(f.emoji||'💰')+' '+f.name+' — only '+Math.round(pct*100)+'% saved', tab:'savings',
+        alerts.push({ level:'amber', goal:true, text:(f.emoji||'💰')+' '+f.name+' — only '+Math.round(pct*100)+'% saved', tab:'savings',
           actions:[
-            { label:'Deposit', fn: function(){ goToTab('savings'); } },
-            { label:'Delete fund', fn: function(){
-              // v152z: held pocket with history - deleteFund shows its own (archive) confirm
-              var held = (f.heldFor||'').trim() && (f.deposits||[]).length;
-              if(held || confirm('Delete fund "'+f.name+'"? All deposits will be lost.')){
-                deleteFund(fId);
-                renderOdinTab();
-              }
-            }}
+            { label:'Deposit', fn: function(){ goToTab('savings'); } }
           ]
         });
       }
@@ -526,7 +483,10 @@ function buildOdinLaunchAlerts(){
     });
   } catch(e){}
 
-  return alerts;
+  // v156b: late first, then red, amber, green; soonest first inside each (Home shows only the first three)
+  var soon = function(a){ return a.days == null ? 999 : a.days; };
+  var rank = function(a){ return a.late ? 0 : a.level === 'red' ? 1 : a.level === 'amber' ? 2 : 3; };
+  return alerts.map(function(a, i){ return [rank(a), i, a]; }).sort(function(x, y){ return x[0] - y[0] || soon(x[2]) - soon(y[2]) || x[1] - y[1]; }).map(function(x){ return x[2]; });
 }
 
 function closeModal(id){document.getElementById(id).classList.remove('active');}

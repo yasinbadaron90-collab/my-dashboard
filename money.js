@@ -1264,6 +1264,7 @@ function renderMoneyOwed(){
           +'<span>'+pct+'% repaid</span>'
           +'<span>Repaid R'+p.repaid.toLocaleString('en-ZA')+'</span>'
         +'</div>'
+        +_owedNote(p, owing)
         +'<div style="height:4px;background:#1a1a1a;border-radius:6px;overflow:hidden;">'
           +'<div style="height:100%;width:'+pct+'%;background:'+(settled?'#c8f230':'#7090f0')+';border-radius:6px;transition:width .5s;"></div>'
         +'</div>'
@@ -1589,6 +1590,7 @@ function loadBorrowReport() {
   const extData = loadExternalBorrows();
   Object.keys(extData).forEach(function(key) {
     const p = extData[key];
+    if(p.iOweThem === true) return;   // v156b: what he owes them does not belong in "Owed to me"
     const entries = p.entries || [];
     const displayName = p.name || key;
     entries.forEach(function(b) {
@@ -1659,6 +1661,12 @@ function stripEmoji(s){
   return r.replace(/s+/g,' ').trim();
 }
 
+// v156b: Money Owed and the carpool statement work out part repayments differently. Until both use loanOwing, say so.
+function _owedNote(p, owing){
+  if(p.tag !== 'carpool' || (p.entries||[]).some(function(e){ return !e.date; })) return '';   // the statement cannot place undated loans
+  var t = cpLoanTotals(p.key, '0000', '9999'), st = Math.round((t.borrowed - t.repaid) * 100) / 100;
+  return Math.abs(st - Math.max(0, owing)) < 0.01 ? '' : '<div style="font-family:var(--font-text);font-size:13px;line-height:1.45;color:#f2a830;margin-bottom:8px;">Go by the carpool statement: ' + fmtR(st) + ' in loans. This page counts a part repayment differently.</div>';
+}
 // v156a: a name used inside onclick="fn('...')" (Dean O'Brien's buttons did nothing before).
 function _jsq(t){ return escHtml(String(t == null ? '' : t).replace(/\\/g,'\\\\').replace(/'/g,"\\'")); }
 function fmtR(n){
@@ -1796,6 +1804,7 @@ function switchTab(tab,btn){
     }).join('');
   }
   document.getElementById('page-'+tab).classList.add('active');
+  document.body.setAttribute('data-tab', tab);   // v156b: the reminders line hides where the same items are already listed
   // Defensive render dispatch — each render call wrapped so a single
   // failure (missing function, ReferenceError) doesn't halt others or
   // break tab navigation. Same pattern as the maintenance card boot fix.

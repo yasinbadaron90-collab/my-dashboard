@@ -15,7 +15,7 @@ const ctx = vm.createContext({ console, window:{}, document:{ getElementById:() 
   loadDrivers:() => [], getSchoolDone:() => [], loadSchoolEvents:() => [], loadPlan:() => st.plan, loadMoneyInData:() => st.mi, loadMoveData:() => [],
   calcNextService:() => ({ daysUntilNext:null }), get funds(){ return st.funds; }, get borrowData(){ return st.borrow; } });
 vm.runInContext([cfSrc.match(/const CF_SAV_SRC_TYPES[^;]*;/)[0], cfSrc.match(/const CF_SAV_CATEGORIES[^;]*;/)[0], grab(cfSrc,'cfIsSavingsAlloc'), grab(cfSrc,'localDateStr'),
-  grab(inst,'_m2mPaidInMonth'), grab(inst,'_planMonthlyTotal'), read('calc.js'), read('insights.js')].join('\n'), ctx);
+  grab(inst,'_m2mPaidInMonth'), grab(inst,'_planMonthlyTotal'), grab(inst,'instDueBills'), read('calc.js'), read('insights.js')].join('\n'), ctx);
 let passed = 0;
 const t = (n, f) => { reset(); try { f(); passed++; console.log('  ✓ ' + n); } catch(e){ console.log('  ✗ ' + n + '\n      ' + e.message); process.exitCode = 1; } };
 const eq = (a, b) => assert.equal(JSON.stringify(a), JSON.stringify(b));
@@ -39,11 +39,11 @@ t('house money, debt and instalments are kept apart from day to day', () => {
 });
 t('last cycle is compared at the same day, not in full', () => {
   exp({ date:'2026-10-11', amount:20 }, { date:'2026-10-12', amount:40 }, { date:T, amount:50 });   // day 17 of 25 Sep cycle = 11 Oct
-  const s = ctx.insSpending(T); assert.equal(s.prevTotal, 20); assert.equal(s.prevFull, 60); assert.equal(s.prevLine.at(-1), 60); assert.equal(s.line.at(-1), 50);
+  const s = ctx.insSpending(T); assert.equal(s.prevTotal, 20); assert.equal(s.prevFull, 60); assert.equal(s.samePoint, true);
 });
-t('six cycles add up to everything spent in them', () => {
+t('six cycles add up to everything spent in them, from the first spend on', () => {
   exp({ date:'2026-08-01', amount:2 }, { date:'2026-09-24', amount:4 }, { date:'2026-09-25', amount:8 }, { date:T, amount:16 });
-  eq(ctx.insSpending(T).trend.map(x => x.amount), [0, 0, 2, 4, 8, 16]);
+  eq(ctx.insSpending(T).trend.map(x => x.amount), [2, 4, 8, 16]);
 });
 t('upcoming: unpaid instalments with fee, overdue ones kept, paid ones left out; pocket shortfall', () => {
   st.funds = [{ id:'w', name:'Wallet', deposits:[{ amount:500 }] }];
@@ -64,5 +64,60 @@ t('goal: a shrinking or brand new pocket gets no date', () => {
   st.plan = { savingsCards:[{ pocketId:'v', target:1000 }, { pocketId:'n', target:1000 }] };
   st.funds = [{ id:'v', name:'V', deposits:[{ date:'2026-01-01', amount:500 }, { date:'2026-10-01', amount:90, txnType:'out' }] }, { id:'n', name:'N', deposits:[{ date:T, amount:5 }] }];
   const g = ctx.insGoals(T); assert.equal(g[0].eta, undefined); assert.equal(g[0].perCycle, -30); assert.equal(g[1].cycles, 0);
+});
+// ── v156b: what the first version got wrong ──
+const salary = d => ({ id:'m' + d, date:d, note:'Salary', houseTotal:5000, house:5000, splits:[], subs:[] });
+const flat = (a, b) => { for(let d = new Date(a + 'T00:00:00'); ctx.localDateStr(d) <= b; d.setDate(d.getDate() + 1)) exp({ date:ctx.localDateStr(d), amount:100 }); };
+t('R100 every day never reads as more spending, though December has 23 days and the next cycle 38', () => {
+  st.mi = [salary('2026-11-25'), salary('2026-12-18')]; flat('2026-10-25', '2027-01-24');
+  const s = ctx.insSpending('2027-01-24'); assert.equal(s.cycle.days, 38); assert.equal(s.prevDays, 23); assert.equal(s.samePoint, false);
+  eq(s.trend.map(x => x.perDay), [100, 100, 100]);
+});
+t('a bill after payday does not make a pocket short today', () => {
+  st.funds = [{ id:'w', name:'W', deposits:[] }];
+  st.inst = [{ id:'m', desc:'MTN', amt:209, monthToMonth:true, debitDay:28, fundingPocketId:'w', paid:[{ date:'2026-10-28' }] }];
+  const u = ctx.insUpcoming('2026-11-20'); assert.equal(u.pay, '2026-11-25'); assert.equal(u.total, 0); eq(u.cover, []); assert.equal(u.items.filter(x => x.kind === 'bill').length, 1);
+});
+t('a debit paid straight from the salary is not due again; a different amount still is', () => {
+  st.mi = [Object.assign(salary('2026-10-25'), { subs:[{ label:'MTN SuperFlex', amount:209 }] })];
+  st.inst = [{ id:'m', desc:'MTN', amt:209, monthToMonth:true, debitDay:12, paid:[] }];
+  eq(ctx.insUpcoming(T).items.filter(x => x.kind === 'bill' && x.before), []);
+  st.inst[0].amt = 250; assert.equal(ctx.insUpcoming(T).total, 250);
+});
+t('an unpaid monthly debit does not vanish on the 1st, and a new plan is not called late', () => {
+  st.inst = [{ id:'m', desc:'MTN', amt:209, monthToMonth:true, debitDay:28, paid:[{ date:'2026-11-28' }] }, { id:'n', desc:'New', amt:9, monthToMonth:true, debitDay:28, paid:[] }];
+  const b = ctx.insUpcoming('2027-01-02').items.filter(x => x.late); eq(b.map(x => x.label + x.date), ['MTN2026-12-28']);
+});
+t('left to spend: picked pockets minus bills before payday from them or with no pocket', () => {
+  st.funds = [{ id:'a', name:'A', deposits:[{ date:'2026-10-25', amount:1000 }] }, { id:'v', name:'Vault', deposits:[{ date:'2026-10-25', amount:9000 }] }, { id:'h', name:'H', heldFor:'X', deposits:[{ amount:50 }] }];
+  st.inst = [['a', 100], ['v', 200], [null, 50]].map(([p, amt], i) => ({ id:'i' + i, desc:'B', amt, fundingPocketId:p, dates:['2026-11-15'], paid:[] }));
+  const s = ctx.insSpending(T), u = ctx.insUpcoming(T); assert.equal(ctx.insSafe(s, u), null);
+  st.plan.spendPockets = ['a', 'h', 'gone']; const x = ctx.insSafe(s, u);
+  assert.equal(x.bal, 1000); assert.equal(x.bills, 150); assert.equal(x.left, 850); assert.equal(x.days, 15); assert.equal(x.perDay, 56);
+});
+t('payday passed and salary not logged: at least one day, no crash', () => {
+  st.funds = [{ id:'a', name:'A', deposits:[{ amount:100 }] }]; st.plan.spendPockets = ['a'];
+  const x = ctx.insSafe(ctx.insSpending('2026-10-24'), ctx.insUpcoming('2026-10-24')); assert.equal(x.days, 1); assert.equal(x.perDay, 100);
+});
+t('one salary covers one debit, even when the long December cycle holds two', () => {
+  st.mi = [salary('2026-11-25'), Object.assign(salary('2026-12-18'), { subs:[{ label:'MTN SuperFlex', amount:209 }] })];
+  st.inst = [{ id:'m', desc:'MTN', amt:209, monthToMonth:true, debitDay:20, paid:[{ date:'2026-11-20' }] }];
+  eq(ctx.insUpcoming('2026-12-26').items.filter(x => x.kind === 'bill').map(x => x.date), ['2027-01-20']);
+  st.mi[1].subs = []; st.mi.push({ id:'x', date:'2026-12-22', subs:[{ label:'MTN', amount:209 }], splits:[] });   // logged after the first debit
+  eq(ctx.insUpcoming('2026-12-26').items.filter(x => x.kind === 'bill').map(x => x.date), ['2027-01-20']);
+});
+t('a finished plan with old payments (no index) is not late', () => {
+  st.inst = [{ id:'a', desc:'Old', amt:10, num:2, dates:['2026-09-01','2026-10-01'], paid:[{ date:'2026-09-01' }, { date:'2026-10-01' }] }];
+  eq(ctx.insUpcoming(T).items.filter(x => x.kind === 'bill'), []);
+});
+t('salary late: says so instead of spreading the money over the next month', () => {
+  st.mi = [salary('2026-11-25')]; assert.equal(ctx.insUpcoming('2026-12-22').salaryDue, '2026-12-18');       // expected 18 Dec
+  st.mi.push(salary('2026-12-18')); assert.equal(ctx.insUpcoming('2026-12-22').salaryDue, null);
+  assert.equal(ctx.insUpcoming('2027-01-25').salaryDue, '2027-01-25'); assert.equal(ctx.insUpcoming('2027-02-15').salaryDue, null);   // 25 Jan, then given up
+  st.mi.push(salary('2027-01-26')); assert.equal(ctx.insUpcoming('2027-01-27').salaryDue, null);
+  st.mi = []; assert.equal(ctx.insUpcoming('2027-01-25').salaryDue, null);
+});
+t('spending that starts halfway through last cycle is not compared with it', () => {
+  flat('2026-10-10', T); const s = ctx.insSpending(T); assert.equal(s.hasPrev, false); eq(s.trend.map(x => x.perDay), [100, 100]);
 });
 if(!process.exitCode) console.log('\n✅ ' + passed + ' insights checks passed');

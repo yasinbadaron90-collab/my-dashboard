@@ -56,6 +56,11 @@ try:
             print(('  ok   ' if ok else '  FAIL ') + 'pocket opens visibly: %s (opacity %s, height %s)' % (r['name'], r['opacity'], r['height']))
             if not ok: fails.append('pocket card not visible when opened: ' + r['name'])
             if not r['reCollapsed']: fails.append('pocket card did not collapse again: ' + r['name'])
+        # v156b: Insights errors are caught and only logged, so check that it really drew
+        pg.evaluate("goToTab('insights')"); pg.wait_for_timeout(600)
+        if pg.evaluate("document.querySelectorAll('#insightsContent .ins-card').length") < 4: fails.append('Insights did not draw')
+        pg.evaluate("goToTab('home')"); pg.wait_for_timeout(400)
+        if not pg.evaluate("!!document.querySelector('.ins-home')"): fails.append('Home card is missing')
         pg.evaluate("goToTab('plan')"); pg.wait_for_timeout(1200)
         rows = pg.evaluate("document.querySelector('#page-plan').innerText.length")
         if rows < 200: fails.append('Plan tab looks empty')
