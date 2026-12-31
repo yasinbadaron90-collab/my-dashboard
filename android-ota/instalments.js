@@ -76,12 +76,9 @@ function buildInstalmentsPDF(plans){
   doc.setDrawColor(42,42,42); doc.setLineWidth(0.3); doc.line(margin,y,W-margin,y);
   y+=8;
 
-  // Summary — reuses renderInst()'s exact formula so the PDF always matches
-  // the live screen, including its known quirk: month-to-month plans count
-  // their full monthly amount toward Total Remaining (an ongoing minimum
-  // commitment), and fixed-term plans currently exclude serviceFee here
-  // (tracked separately as a queued fix, not something this export should
-  // silently "correct" and thereby disagree with the screen).
+  // Summary — same formula as renderInst(), so the PDF matches the screen:
+  // month-to-month plans count one month (an ongoing minimum commitment),
+  // fixed-term plans count planRemaining().
   var now = new Date();
   var thisMonthKey = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
   var activePlans = plans.filter(function(p){
@@ -98,9 +95,9 @@ function buildInstalmentsPDF(plans){
       totalRemaining += monthlyTotal;
       if(p.debitDay && !_m2mPaidInMonth(p, thisMonthKey)) dueThisMonth += monthlyTotal;
     } else {
+      totalRemaining += planRemaining(p);
       (p.dates||[]).forEach(function(ds, i){
         if(paidIdxs.indexOf(i) > -1) return;
-        totalRemaining += p.amt;
         if(ds.slice(0,7) === thisMonthKey) dueThisMonth += monthlyTotal;   // v156b: fee included, same as the screen
       });
     }
@@ -173,7 +170,9 @@ function buildInstalmentsPDF(plans){
 
 function planRemaining(p){
   if(p.monthToMonth) return _planMonthlyTotal(p);
-  var paidIdxs = (p.paid||[]).map(function(x){ return x.index; });
+  // v156d: the entered total minus what was paid, so the tile, the plan cards and the PDF agree.
+  if(Number(p.total) > 0) return Math.max(0, Math.round((p.total - (p.paid||[]).reduce(function(s,x){ return s + (x.settleId ? Number(x.amount)||0 : (Number(x.amount)||Number(p.amt)||0) - (Number(x.feeCharged)||0)); }, 0)) * 100) / 100);
+  var paidIdxs = (p.paid||[]).map(function(x){ return x.index; });   // old plan without a total
   var rem = 0;
   (p.dates||[]).forEach(function(ds, i){ if(paidIdxs.indexOf(i) === -1) rem += p.amt; });
   return rem;
@@ -1090,9 +1089,7 @@ function getSnowballOrder(plans){
     return !p.monthToMonth && p.num && (p.paid||[]).length < p.num;
   });
   return active.slice().sort(function(a, b){
-    var remA = (a.num - (a.paid||[]).length) * a.amt;
-    var remB = (b.num - (b.paid||[]).length) * b.amt;
-    return remA - remB;
+    return planRemaining(a) - planRemaining(b);
   });
 }
 
@@ -1124,9 +1121,9 @@ function renderInst(){
       if(p.debitDay && !_m2mPaidInMonth(p, thisMonth)) totalDueMonth += monthlyTotal;
     } else {
       // Fixed-term plans: iterate through scheduled dates
+      totalRem += planRemaining(p);
       p.dates.forEach(function(ds, i){
         if(paidIdxs.indexOf(i) > -1) return;
-        totalRem += p.amt;
         if(ds.slice(0,7) === thisMonth) totalDueMonth += monthlyTotal;   // v156b: fee included, as on each row
       });
     }
@@ -1144,7 +1141,7 @@ function renderInst(){
     var first = sbOrder[0];
     var remPays = first.num - (first.paid||[]).length;
     document.getElementById('instSnowballMsg').innerHTML =
-      'Focus on clearing <strong style="color:var(--accent);">'+first.desc+'</strong> ('+(INST_PROV_ICON[first.provider]||'📄')+' '+first.provider+') first — only <strong style="color:#f2a830;">'+remPays+' payment'+(remPays!==1?'s':'')+' left</strong> ('+fmtR(remPays*first.amt)+'). Finish it, then roll that money into your next plan.';
+      'Focus on clearing <strong style="color:var(--accent);">'+first.desc+'</strong> ('+(INST_PROV_ICON[first.provider]||'📄')+' '+first.provider+') first — only <strong style="color:#f2a830;">'+remPays+' payment'+(remPays!==1?'s':'')+' left</strong> ('+fmtR(planRemaining(first))+'). Finish it, then roll that money into your next plan.';
   } else {
     banner.style.display = 'none';
   }
@@ -1200,7 +1197,7 @@ function buildInstCard(plan, isTarget, isCleared){
   // plan — see confirmInstalment()) minus what's actually been paid. Previously this recomputed from
   // amt+serviceFee * remaining count, which silently diverges from `total` the moment a plan carries a
   // service fee (e.g. TFG: 6*(60+32.12)=552.72 vs a hand-entered total of 390.88).
-  var remAmt = isM2M ? null : Math.max(0, Number(plan.total||0) - totalPaid);
+  var remAmt = isM2M ? null : planRemaining(plan);
 
   var card = document.createElement('div');
   card.style.cssText = 'background:var(--surface);border:1px solid '+(isCleared?'#2a2a2a':c.border)+';border-radius:10px;overflow:hidden;margin-bottom:14px;'+(isTarget?'box-shadow:0 0 0 2px #c8f23044;':'');

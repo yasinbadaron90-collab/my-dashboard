@@ -916,6 +916,10 @@ function undoCarpoolCreditRefund(spId){
   _spendReverse(spId);
   generateStatements();
 }
+function undoCarpoolCreditPayment(cpPmtId){
+  if(!confirm('Undo this payment by credit?\n\nThe days and loans go back to unpaid and the credit opens again.')) return;
+  _carpoolPaymentReverse(cpPmtId);   // redraws the statement itself
+}
 function deleteCarpoolCredit(creditId){
   var all = cpCreditsLoad();
   var c = all.find(function(x){ return x.id === creditId; });
@@ -1055,6 +1059,12 @@ function _generateStatementsWork(){
     });
     const creditReason=_why.join(' + ');
     // v151i — cash refunds of this passenger's credit dated inside the statement
+    // v156d: a Mark Paid fully covered by credit has no Cash Flow row to delete, so it is undone from here
+    let creditPays=[];
+    try {
+      const _in=function(d){return d>=from&&d<=to;};
+      creditPays=JSON.parse(lsGet('yb_carpool_payments_v1')||'[]').filter(function(r){return r.passenger===passenger&&r.destChoice==='credit'&&(_in(r.date)||(r.paidDates||[]).some(_in)||borrows.some(function(b){return (r.paidBorrowIds||[]).indexOf(b.id)>-1;}));});
+    } catch(e){}
     const refundRows=[];
     try {
       (typeof loadSpendData==='function'?loadSpendData():[]).forEach(function(r){
@@ -1098,6 +1108,7 @@ function _generateStatementsWork(){
          +(creditApplied>0?'<div style="display:flex;justify-content:space-between;"><span style="color:#7090f0;">Credit applied</span><span style="color:#7090f0;">−'+fmtR(creditApplied)+'</span></div>':'')
         :'')
       +refundRows.map(function(r){return '<div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);margin-top:4px;"><span>Credit '+fmtR(r.amount)+' refunded in cash · '+r.dateLabel+'</span><span onclick="undoCarpoolCreditRefund(\''+r.spId+'\')" style="cursor:pointer;color:#7090f0;" title="Undo refund">↩ undo</span></div>';}).join('')
+      +creditPays.map(function(r){return '<div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);margin-top:4px;"><span>Settled by '+fmtR(r.creditApplied)+' credit · '+new Date(r.date+'T00:00:00').toLocaleDateString('en-ZA',{day:'2-digit',month:'short'})+'</span><span onclick="undoCarpoolCreditPayment(\''+r.id+'\')" style="cursor:pointer;color:#7090f0;" title="Undo credit payment">↩ undo</span></div>';}).join('')
       +'<div style="margin-top:4px;text-align:right;">'
         +(creditOpen>0.005?'<span onclick="refundCarpoolCredit(\''+passenger.replace(/'/g,"\\'")+'\')" style="cursor:pointer;color:#7090f0;font-size:11px;letter-spacing:1px;text-transform:uppercase;margin-right:14px;">💵 Refund in cash</span>':'')
         +'<span onclick="addCarpoolCreditPrompt(\''+passenger.replace(/'/g,"\\'")+'\')" style="cursor:pointer;color:#7090f0;font-size:11px;letter-spacing:1px;text-transform:uppercase;">+ Add credit</span></div>'

@@ -208,3 +208,9 @@ Checked on made-up data only. NOT tested on a real backup or a real phone.
 - Insights goals leave out allowances: the wife pocket, and cards whose monthly amount is the whole target. A pocket emptied this cycle gets no date from its old pace.
 
 Checked with the real backup in a browser as well as made-up data. NOT tested on a real phone.
+
+## v156d (31 Dec 2026): two known faults. OTA seq 29
+
+- Instalments: `planRemaining(p)` (instalments.js) is now the one "remaining" formula (entered total minus the principal paid, so a service fee does not count against the total; plans without a total fall back to amount x unpaid). The Total Remaining tile, the plan cards, the snowball banner and order, and the PDF all use it. Before, the tile ignored the total (R300 against a card of R268,11).
+- Carpool: a Mark Paid fully covered by credit (no Cash Flow row) is listed on the statement with "undo" (`undoCarpoolCreditPayment` > `_carpoolPaymentReverse`).
+- Still open: some dark blocks in light mode (cosmetic).
