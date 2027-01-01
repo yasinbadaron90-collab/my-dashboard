@@ -224,3 +224,6 @@ Checked with the real backup in a browser as well as made-up data. NOT tested on
 ## v156f (1 Jan 2027): month compare and year page. OTA seq 31
 - New `yearly.js` and Reports tile Compare & year (first tile). Test: `tests/yearly.mjs`.
 - Reports period buttons keep last year's Q4 from January to March (`buildReportPeriods`).
+
+## v156g (1 Jan 2027): month on "Who owes me". OTA seq 32
+- "since Mon 14" now names the month (`carpool.js`).
