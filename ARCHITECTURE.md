@@ -214,3 +214,5 @@ Checked with the real backup in a browser as well as made-up data. NOT tested on
 - Instalments: `planRemaining(p)` (instalments.js) is now the one "remaining" formula (entered total minus the principal paid, so a service fee does not count against the total; plans without a total fall back to amount x unpaid). The Total Remaining tile, the plan cards, the snowball banner and order, and the PDF all use it. Before, the tile ignored the total (R300 against a card of R268,11).
 - Carpool: a Mark Paid fully covered by credit (no Cash Flow row) is listed on the statement with "undo" (`undoCarpoolCreditPayment` > `_carpoolPaymentReverse`).
 - Still open: some dark blocks in light mode (cosmetic).
+
+**Tests only (1 Jan 2027).** Two checks in `tests/money-flows.py` used December trips but not a December grid, so they failed from 1 January. They now set `cpMonth`/`cpYear` like the check above them. No app file changed, no `CACHE_VERSION` bump, no OTA.
