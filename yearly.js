@@ -3,7 +3,7 @@
 // pocket balances from fundBalanceAsOf, carpool from computeCarpoolMoney, car fund outflows as on the Car costs tile.
 // Read only: nothing is saved. Every open starts on this month vs last month.
 
-var _ycA = null, _ycB = null, _ycYear = null;
+var _ycA = null, _ycB = null, _ycYear = null, _ycYear2 = null;
 var _YC_MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
 function _ycR2(n){ return Math.round((Number(n)||0)*100)/100 + 0; }
@@ -71,7 +71,7 @@ function ycYearStats(year){
 function _ycRange(y){ return (y.first === y.last ? '' : _YC_MN[+y.first.slice(5,7)-1] + ' – ') + _ycLabel(y.last); }
 
 function ycPick(which, v){
-  if(which === 'a') _ycA = v; else if(which === 'b') _ycB = v; else _ycYear = v;
+  if(which === 'a') _ycA = v; else if(which === 'b') _ycB = v; else if(which === 'y') _ycYear = v; else _ycYear2 = v;
   renderYearCompare();
 }
 
@@ -80,14 +80,30 @@ function _ycSelect(which, val, options, label){
     + options.map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === val ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>';
 }
 
-// good: +1 = more is better (green when up), -1 = less is better
-function _ycRow(name, a, b, good, part){
-  var d = _ycR2(a - b), col = part || Math.abs(d) < 0.005 ? 'var(--muted)' :   // a month still running is not judged
-     (d * good > 0 ? '#5a9a00' : '#f23060');
-  return '<div style="padding:9px 0;border-top:1px solid var(--border);">'
-    + '<div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:3px;">' + name + '</div>'
-    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:15px;font-weight:700;"><div>' + fmtR(a) + '</div><div style="color:var(--muted);">' + fmtR(b) + '</div></div>'
-    + '<div style="font-size:11px;margin-top:2px;color:' + col + ';">' + (Math.abs(d) < 0.005 ? 'no change' : (d > 0 ? '▲ ' : '▼ ') + fmtR(Math.abs(d))) + '</div></div>';
+// A table like a payslip compare: Description | older pick | newer pick | Difference (newer minus older).
+var _YC_ROWS = [['Money in','moneyIn',1], ['Spent','spent',-1], ['Left over','left',1], ['_pockets','',1],
+  ['Carpool trips','carpool',1], ['Out of car fund','car',-1], ['Instalments &amp; debt','debt',-1]];
+
+function _ycNum(n){ return fmtR(n).replace('R', ''); }
+
+// left/right: the numbers, or null where there is nothing to show. Colours only when neither side is still running.
+function _ycTable(headL, headR, left, right, pockets, running){
+  var cell = 'padding:8px 3px;border-top:1px solid var(--border);text-align:right;white-space:nowrap;';
+  var head = 'padding:6px 3px;font-weight:700;text-align:right;color:var(--muted);';
+  var h = '<div style="font-size:10px;color:var(--muted);margin:8px 0 2px;">Amounts in rand</div>'
+    + '<table style="width:100%;border-collapse:collapse;font-size:11px;">'
+    + '<tr><th style="' + head + 'text-align:left;">Description</th><th style="' + head + '">' + headL + '</th><th style="' + head + '">' + headR + '</th><th style="' + head + '">Difference</th></tr>';
+  _YC_ROWS.forEach(function(r){
+    var name = r[0] === '_pockets' ? pockets[0] : r[0], key = r[0] === '_pockets' ? pockets[1] : r[1];
+    var l = left ? left[key] : null, n = right ? right[key] : null;
+    var d = (l === null || n === null) ? null : _ycR2(n - l);
+    var col = d === null || running || Math.abs(d) < 0.005 ? 'var(--text)' : (d * r[2] > 0 ? '#5a9a00' : '#f23060');
+    h += '<tr><td style="' + cell + 'text-align:left;white-space:normal;color:var(--muted);">' + name + '</td>'
+      + '<td style="' + cell + '">' + (l === null ? '–' : _ycNum(l)) + '</td>'
+      + '<td style="' + cell + '">' + (n === null ? '–' : _ycNum(n)) + '</td>'
+      + '<td style="' + cell + 'font-weight:700;color:' + col + ';">' + (d === null ? '–' : Math.abs(d) < 0.005 ? '0' : (d > 0 ? '+' : '') + _ycNum(d)) + '</td></tr>';
+  });
+  return h + '</table>';
 }
 
 function _ycLine(name, value, note){
@@ -99,35 +115,37 @@ function _ycLine(name, value, note){
 function renderYearCompare(){
   var host = document.getElementById('rptFolderYearBody');
   if(!host) return;
-  var months = ycMonths(), now = _ycNow();
+  var months = ycMonths(), now = _ycNow(), curY = now.slice(0,4);
   var a = _ycA || now, b = _ycB || _ycPrev(now);
   var opts = months.map(function(m){ return [m, _ycLabel(m) + (m === now ? ' (so far)' : '')]; });
-  var A = ycMonthStats(a), B = ycMonthStats(b);
   var head = '<div style="font-family:\'Syne\',sans-serif;font-weight:800;font-size:16px;margin-bottom:10px;">';
+  var picks = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">';
   var h = head + '📅 Month vs month</div>'
-    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">' + _ycSelect('a', a, opts, 'Month') + _ycSelect('b', b, opts, 'Compare with') + '</div>'
-    + _ycRow('Money in', A.moneyIn, B.moneyIn, 1, a === now || b === now)
-    + _ycRow('Spent', A.spent, B.spent, -1, a === now || b === now)
-    + _ycRow('Left over', A.left, B.left, 1, a === now || b === now)
-    + _ycRow('Pockets grew by', A.grew, B.grew, 1, a === now || b === now)
-    + _ycRow('Carpool trips', A.carpool, B.carpool, 1, a === now || b === now);
+    + picks + _ycSelect('b', b, opts, 'Compare with') + _ycSelect('a', a, opts, 'Month') + '</div>'
+    + (function(){   // older always on the left, so Difference is newer minus older whichever way he picked
+        var l = a < b ? a : b, r = a < b ? b : a;
+        return _ycTable(_ycLabel(l), _ycLabel(r), ycMonthStats(l), ycMonthStats(r), ['Pockets grew by', 'grew'], a === now || b === now);
+      })();
 
+  // Years that hold anything, newest first, plus last year so a first year has something to sit against
   var years = months.map(function(m){ return m.slice(0,4); }).filter(function(y, i, all){ return all.indexOf(y) === i && ycYearStats(y); });
   if(years.length){
-    var curY = now.slice(0,4);
-    var year = years.indexOf(_ycYear) > -1 ? _ycYear : (years.find(function(y){ return y < curY; }) || years[0]);
-    var Y = ycYearStats(year), P = ycYearStats(Number(year) - 1);
-    var span = _ycRange(Y) + (P ? '' : ' · your first year') + (year === curY ? ' · so far' : '')
-      + (P ? '<br>Small figures: ' + _ycRange(P) : '');   // the two years may not cover the same months
-    h += '<div style="margin-top:28px;">' + head + '🗓️ Year</div>'
-      + '<div style="max-width:160px;margin-bottom:6px;">' + _ycSelect('y', year, years.map(function(y){ return [y, y]; }), 'Year') + '</div>'
-      + '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;">' + span + '</div>';
-    var line = function(name, k){ return _ycLine(name, fmtR(Y[k]), P ? (P.year + ': ' + fmtR(P[k])) : ''); };
-    h += line('Money in', 'moneyIn') + line('Spent', 'spent') + line('Left over', 'left')
-      + line(year === curY ? 'In pockets now' : 'In pockets at year end', 'pockets')
-      + line('Carpool trips', 'carpool') + line('Out of car fund', 'car') + line('Instalments & debt', 'debt');
-    if(Y.best) h += _ycLine('Best month', _ycLabel(Y.best.mk), 'left over ' + fmtR(Y.best.left))
-      + _ycLine('Worst month', _ycLabel(Y.worst.mk), 'left over ' + fmtR(Y.worst.left));
+    var last = String(Number(curY) - 1);
+    var y1 = years.indexOf(_ycYear) > -1 ? _ycYear : years[0];
+    var older = String(Number(y1) - 1);
+    var yopts = years.concat([last, older]).filter(function(y, i, all){ return all.indexOf(y) === i; }).sort().reverse();
+    var y2 = yopts.indexOf(_ycYear2) > -1 ? _ycYear2 : older;
+    var Y = ycYearStats(y1), P = ycYearStats(y2);
+    var label = function(y){ return y + (y === curY ? ' so far' : ''); };
+    h += '<div style="margin-top:28px;">' + head + '🗓️ Year vs year</div>'
+      + picks + _ycSelect('y2', y2, yopts.map(function(y){ return [y, label(y)]; }), 'Compare with year')
+      + _ycSelect('y', y1, years.map(function(y){ return [y, label(y)]; }), 'Year') + '</div>'
+      + (y2 > y1 ? _ycTable(y1, y2, Y, P, ['In pockets at end', 'pockets'], y1 === curY || y2 === curY)   // older on the left
+                 : _ycTable(y2, y1, P, Y, ['In pockets at end', 'pockets'], y1 === curY || y2 === curY))
+      // the two years may not cover the same months
+      + '<div style="font-size:11px;color:var(--muted);margin:6px 0 10px;">' + (P ? y2 + ': ' + _ycRange(P) : y2 + ': nothing logged') + ' · ' + y1 + ': ' + _ycRange(Y) + (y1 === curY ? ' so far' : '') + '</div>';
+    if(Y.best) h += _ycLine('Best month of ' + y1, _ycLabel(Y.best.mk), 'left over ' + fmtR(Y.best.left))
+      + _ycLine('Worst month of ' + y1, _ycLabel(Y.worst.mk), 'left over ' + fmtR(Y.worst.left));
     h += '<div style="font-size:11px;color:var(--muted);margin-top:8px;">Counts only what you logged.</div></div>';
   }
   host.innerHTML = h;

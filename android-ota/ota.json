@@ -1,6 +1,6 @@
 {
- "ver": "v156g",
- "seq": 32,
+ "ver": "v156h",
+ "seq": 33,
  "minBinary": 18,
  "files": {
   "advisories.js": {
@@ -100,8 +100,8 @@
    "size": 1063
   },
   "money.js": {
-   "sha": "7759bef515b5defa5607117a7ac0375434ba28d1e4f5d02d37b6d380b1b3f44a",
-   "size": 106604
+   "sha": "8141fe0200e8ea1a2dec09412d61bd6261a0b07d85fc50f216404926143fa018",
+   "size": 105742
   },
   "moneyin.js": {
    "sha": "cffd2245990c2d0508458d12ed3892926b855da477bb6e5cea90219b619ccc11",
@@ -112,7 +112,7 @@
    "size": 16388
   },
   "native-bridge.js": {
-   "sha": "a8e42be8fcbf8173a6aaa37702c9dc9124150952c50e6555cc41dd899c4c4e17",
+   "sha": "5f89fdcfd4cdc8ed0bb744de2b86acd2bdbed5448a0183a1b9b05457d62918f0",
    "size": 18879
   },
   "odin.js": {
@@ -164,8 +164,8 @@
    "size": 25722
   },
   "yearly.js": {
-   "sha": "47ff56a5a1954ce8f43e88e92a26a45c550dad922442a717dcd1836fd12bd80f",
-   "size": 8635
+   "sha": "bb759dce47baf8784c9824afe1cc2bb586f2462edb060def475be5ac9b59c8e6",
+   "size": 9969
   }
  }
 }

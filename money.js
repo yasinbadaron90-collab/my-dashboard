@@ -1525,47 +1525,25 @@ function loadBorrowReport() {
   let totalRepaid = 0;
   const byPerson = {}; // { name: { borrowed, repaid, tag } }
 
+  // v156h: the same sums as the Owed to me screen (calcPersonTotals). Adding up repay rows here
+  // let a repayment with no loan left on record cancel somebody else's debt (R280 shown, R400 owed).
+  function add(name, entries, tag){
+    const t = calcPersonTotals(entries, tag === 'carpool');
+    if(!t.borrowed) return;
+    const p = byPerson[name] || (byPerson[name] = { borrowed: 0, repaid: 0, tag: tag });
+    p.borrowed += t.borrowed; p.repaid += t.repaid;
+    totalBorrowed += t.borrowed; totalRepaid += t.repaid;
+  }
+
   // 1) Carpool passengers
-  Object.keys(raw).forEach(function(passenger) {
-    const entries = raw[passenger] || [];
-    entries.forEach(function(b) {
-      if(b.type === 'repay'){
-        totalRepaid += Number(b.amount || 0);
-        if (!byPerson[passenger]) byPerson[passenger] = { borrowed: 0, repaid: 0, tag: 'carpool' };
-        byPerson[passenger].repaid += Number(b.amount || 0);
-      } else {
-        // ── FIX 2026-07-05 ── same rule as calcPersonTotals: a settled
-        // carpool trip-fare debt (paid:true, no separate repay record) is
-        // excluded entirely, not added to both borrowed+repaid — keeps
-        // this report's gross figures matching the Money Owed tab.
-        if(b.paid) return;
-        const amount = Number(b.amount || 0);
-        totalBorrowed += amount;
-        if (!byPerson[passenger]) byPerson[passenger] = { borrowed: 0, repaid: 0, tag: 'carpool' };
-        byPerson[passenger].borrowed += amount;
-      }
-    });
-  });
+  Object.keys(raw).forEach(function(passenger) { add(passenger, raw[passenger] || [], 'carpool'); });
 
   // 2) External / Personal borrows — yb_external_borrows_v1
   const extData = loadExternalBorrows();
   Object.keys(extData).forEach(function(key) {
     const p = extData[key];
     if(p.iOweThem === true) return;   // v156b: what he owes them does not belong in "Owed to me"
-    const entries = p.entries || [];
-    const displayName = p.name || key;
-    entries.forEach(function(b) {
-      if(b.type === 'repay'){
-        totalRepaid += Number(b.amount || 0);
-        if (!byPerson[displayName]) byPerson[displayName] = { borrowed: 0, repaid: 0, tag: 'personal' };
-        byPerson[displayName].repaid += Number(b.amount || 0);
-      } else {
-        const amount = Number(b.amount || 0);
-        totalBorrowed += amount;
-        if (!byPerson[displayName]) byPerson[displayName] = { borrowed: 0, repaid: 0, tag: 'personal' };
-        byPerson[displayName].borrowed += amount;
-      }
-    });
+    add(p.name || key, p.entries || [], 'personal');
   });
 
   const el = function(id){ return document.getElementById(id); };
@@ -1574,7 +1552,7 @@ function loadBorrowReport() {
   // Clamp owing at 0 — repayments can exceed borrows in normal usage
   // (e.g. when a passenger settles old debts via carpool credits) and
   // a negative number in the report is just confusing.
-  el('rptBorrowOwing').textContent  = fmtR(Math.max(0, totalBorrowed - totalRepaid));
+  el('rptBorrowOwing').textContent  = fmtR(Math.max(0, Math.round((totalBorrowed - totalRepaid) * 100) / 100));
 
   const container = el('rptBorrowRows');
   container.innerHTML = '';

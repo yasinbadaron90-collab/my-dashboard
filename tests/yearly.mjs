@@ -44,15 +44,32 @@ t('a year adds its months, best and worst by left over', () => {
 t('opens on this month vs last month; any two months can be picked', () => {
   ctx.renderYearCompare();
   assert.match(host.innerHTML, /value="2027-01" selected/); assert.match(host.innerHTML, /value="2026-12" selected/);
-  assert.match(host.innerHTML, /your first year/);
+  assert.match(host.innerHTML, />Description<\/th><th[^>]*>Dec 2026<\/th><th[^>]*>Jan 2027<\/th><th[^>]*>Difference</);
+  assert.match(host.innerHTML, />Money in<\/td><td[^>]*>2000\.3<\/td><td[^>]*>0<\/td><td[^>]*>-2000\.3</);
   ctx.ycPick('b', '2026-11');
   assert.match(host.innerHTML, /value="2026-11" selected/);
 });
-t('a year starts at its first Cash Flow month, and both years name their months', () => {
+t('year table: a first year sits beside an empty last year with no made-up difference', () => {
+  assert.match(host.innerHTML, />Description<\/th><th[^>]*>2025<\/th><th[^>]*>2026<\/th>/);
+  assert.match(host.innerHTML, />Money in<\/td><td[^>]*>–<\/td><td[^>]*>3000\.3<\/td><td[^>]*>–</);
+  assert.match(host.innerHTML, /2025: nothing logged/);
+});
+t('a year starts at its first Cash Flow month; newest year is set against the one before', () => {
   st.funds[1].deposits.push({ date:'2026-03-01', amount:77, txnType:'out', note:'n' });   // a noted row adds no Cash Flow line
   st.cf['2027-01'] = m([10], []);
   assert.deepEqual([ctx.ycYearStats('2026').first, ctx.ycYearStats('2026').car], ['2026-11', 120]);
-  ctx.ycPick('y', '2027');
-  assert.match(host.innerHTML, />Jan 2027 · so far<br>Small figures: Nov – Dec 2026</);
+  ctx.renderYearCompare();
+  assert.match(host.innerHTML, />Description<\/th><th[^>]*>2026<\/th><th[^>]*>2027<\/th>/);
+  assert.match(host.innerHTML, />Money in<\/td><td[^>]*>3000\.3<\/td><td[^>]*>10<\/td><td[^>]*>-2990\.3</);
+  assert.match(host.innerHTML, /2026: Nov 2026 – |2026: Nov – Dec 2026/);
+  ctx.ycPick('y', '2026');
+  assert.match(host.innerHTML, />Description<\/th><th[^>]*>2025<\/th><th[^>]*>2026<\/th>/);
+});
+t('reversed picks still read older, newer, and colour the same way', () => {
+  ctx.ycPick('a', '2026-11'); ctx.ycPick('b', '2026-12');
+  assert.match(host.innerHTML, />Description<\/th><th[^>]*>Nov 2026<\/th><th[^>]*>Dec 2026<\/th>/);
+  assert.match(host.innerHTML, />Money in<\/td><td[^>]*>1000<\/td><td[^>]*>2000\.3<\/td><td[^>]*color:#5a9a00;">\+1000\.3</);
+  ctx.ycPick('y', '2026'); ctx.ycPick('y2', '2027');
+  assert.match(host.innerHTML, />Description<\/th><th[^>]*>2026<\/th><th[^>]*>2027<\/th>/);
 });
 console.log(passed + ' passed');
