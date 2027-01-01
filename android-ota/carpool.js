@@ -478,6 +478,7 @@ const SA_HOLIDAYS = {
   // 2027
   '2027-01-01':'New Year\'s Day',
   '2027-03-21':'Human Rights Day',
+  '2027-03-22':'Human Rights Day (observed)',
   '2027-03-26':'Good Friday',
   '2027-03-29':'Family Day',
   '2027-04-27':'Freedom Day',
@@ -488,6 +489,7 @@ const SA_HOLIDAYS = {
   '2027-12-16':'Day of Reconciliation',
   '2027-12-25':'Christmas Day',
   '2027-12-26':'Day of Goodwill',
+  '2027-12-27':'Day of Goodwill (observed)',
 };
 function isSAHoliday(ds){ return SA_HOLIDAYS.hasOwnProperty(ds); }
 function getSAHolidayName(ds){ return SA_HOLIDAYS[ds]||''; }

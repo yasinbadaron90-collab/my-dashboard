@@ -1,6 +1,6 @@
 {
- "ver": "v156d",
- "seq": 29,
+ "ver": "v156e",
+ "seq": 30,
  "minBinary": 18,
  "files": {
   "advisories.js": {
@@ -24,8 +24,8 @@
    "size": 10327
   },
   "carpool.js": {
-   "sha": "36eb273e25fcdbb80450248eed58ff1178a2d1d7a469b6bc43da1b029b87b08b",
-   "size": 201478
+   "sha": "5fc0b43e8d1c725fb6a2a9bf487baa281f64708817fb8c6163f6377cb8305d3b",
+   "size": 201569
   },
   "cars.js": {
    "sha": "5d80beba742b162bf0be05fd1d6debf060226dd2a0febf96713ab58a6d21540c",
@@ -112,7 +112,7 @@
    "size": 16388
   },
   "native-bridge.js": {
-   "sha": "5aa26cdcc557ea0bf134f450eb3ed897f1f26c9cbf401fc46d167bc99b809257",
+   "sha": "6859e592d79299d392b74ea2db6f8b9cfd09911169fedab9dc1de473f79c57a9",
    "size": 18879
   },
   "odin.js": {

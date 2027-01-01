@@ -216,3 +216,6 @@ Checked with the real backup in a browser as well as made-up data. NOT tested on
 - Still open: some dark blocks in light mode (cosmetic).
 
 **Tests only (1 Jan 2027).** Two checks in `tests/money-flows.py` used December trips but not a December grid, so they failed from 1 January. They now set `cpMonth`/`cpYear` like the check above them. No app file changed, no `CACHE_VERSION` bump, no OTA.
+
+## v156e (1 Jan 2027): 2027 Monday holidays. OTA seq 30
+- `SA_HOLIDAYS` (carpool.js) now has 22 Mar 2027 and 27 Dec 2027 (21 Mar and 26 Dec fall on Sundays). Test: `tests/holidays.mjs`. The list ends at 2027: add 2028 before January 2028.
