@@ -1,6 +1,6 @@
 {
- "ver": "v156e",
- "seq": 30,
+ "ver": "v156f",
+ "seq": 31,
  "minBinary": 18,
  "files": {
   "advisories.js": {
@@ -24,8 +24,8 @@
    "size": 10327
   },
   "carpool.js": {
-   "sha": "5fc0b43e8d1c725fb6a2a9bf487baa281f64708817fb8c6163f6377cb8305d3b",
-   "size": 201569
+   "sha": "531eb0fa67090ce81c1c77326f0e8da5256f284d8177044ed7c466ff262b91b1",
+   "size": 202026
   },
   "cars.js": {
    "sha": "5d80beba742b162bf0be05fd1d6debf060226dd2a0febf96713ab58a6d21540c",
@@ -72,8 +72,8 @@
    "size": 4690
   },
   "index.html": {
-   "sha": "fe87054b7cde4affb5209e0733df4d9487f9e93830f42129f0530975bc92d59e",
-   "size": 232079
+   "sha": "9f83f6c578e3ae164230513a59e6f5ff93bc48706cb2a3e9bad1b01e2577864e",
+   "size": 232329
   },
   "info.js": {
    "sha": "22dd1adadb2d5e7b61769e6d9c065b4dde4b05d934f0ef15016e03eee3774c8c",
@@ -112,7 +112,7 @@
    "size": 16388
   },
   "native-bridge.js": {
-   "sha": "6859e592d79299d392b74ea2db6f8b9cfd09911169fedab9dc1de473f79c57a9",
+   "sha": "70da6edc3e4fa0f983d98b354dc4e3786d023b47b5915dd6efc195944c65737d",
    "size": 18879
   },
   "odin.js": {
@@ -162,6 +162,10 @@
   "spend.js": {
    "sha": "4e36fb880d25042cef0eba39ef26f1b18c5037c9bafd7c1db2538c8f1d94fc99",
    "size": 25722
+  },
+  "yearly.js": {
+   "sha": "47ff56a5a1954ce8f43e88e92a26a45c550dad922442a717dcd1836fd12bd80f",
+   "size": 8635
   }
  }
 }

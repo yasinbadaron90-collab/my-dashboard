@@ -1894,6 +1894,8 @@ function buildReportPeriods(){
     { key:'q3-'+curYear, label:'Q3 '+curYear, months:[curYear+'-07',curYear+'-08',curYear+'-09'] },
     { key:'q4-'+curYear, label:'Q4 '+curYear, months:[curYear+'-10',curYear+'-11',curYear+'-12'] },
   ];
+  // v156f: Jan to Mar keeps last year's Oct to Dec quarter, so it does not vanish on 1 January
+  if(curMonth < 3) periods['q4-'+(curYear-1)] = { label:'Q4 '+(curYear-1), months:[(curYear-1)+'-10',(curYear-1)+'-11',(curYear-1)+'-12'] };
   // Only add quarters that have at least started
   quarters.forEach(function(q){
     const firstMonth = parseInt(q.months[0].split('-')[1]) - 1;
@@ -1908,6 +1910,7 @@ function buildReportPeriods(){
 // Home = Cash Flow card + tile grid. Tap a tile = that one section full-page. No accordions.
 var _rptView = null;   // null = tile grid, else a pane id like 'rptFolderSavings'
 var RPT_TILES = [
+  { id:'rptFolderYear',     icon:'📅', label:'Compare & year', val:null },
   { id:'rptFolderSavings',  icon:'💰', label:'Savings',    val:'rptTotalSaved' },
   { id:'rptFolderCarpool',  icon:'🚗', label:'Carpool',    val:'rptCarpoolTotal' },
   { id:'rptFolderFuel',     icon:'⛽', label:'Fuel',       val:'fuelTotal' },
@@ -1927,6 +1930,7 @@ function rptBuildTiles() {
     var txt = t.id === 'rptFolderForecast' ? _rptForecastMeta : (el ? el.textContent : '');
     var col = (t.id === 'rptFolderNetworth' && el && el.style.color) ? el.style.color : 'var(--text)';
     if (t.id === 'rptFolderExport') txt = 'PDF · CSV';
+    if (t.id === 'rptFolderYear') txt = 'Month vs month';
     if (!txt) txt = '—';
     return '<div onclick="rptShowTile(\'' + t.id + '\')" style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 14px 12px;cursor:pointer;min-height:82px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;gap:8px;">'
       + '<div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);text-align:left;">' + t.icon + ' ' + t.label + '</div>'
@@ -1951,6 +1955,7 @@ function rptShowTile(id) {
   _rptView = id;
   rptApplyView();
   if (id === 'rptFolderSavings') _deferRenderSavingsChart();
+  if (id === 'rptFolderYear') { _ycA = _ycB = _ycYear = null; renderYearCompare(); }
   if (id === 'rptFolderNetworth') setTimeout(function(){ if (typeof renderNetWorth === 'function') renderNetWorth(); }, 80);
   if (id === 'rptFolderForecast')  setTimeout(function(){ if (typeof _fcRenderOutputs === 'function') _fcRenderOutputs(); }, 60);
   var pg = document.getElementById('page-reports');

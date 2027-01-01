@@ -47,6 +47,7 @@ For new features: money must enter, leave or move through a pocket (Money In / S
 | push.js | Push notifications: enable, test, renew the phone's push address (v152y). Tests: tests/push.mjs |
 | search.js | Search bar on top of every page + full-screen results overlay (v155f). Read-only, no storage key; v155g: tapping a result opens a detail card (see the v155g paragraph). `ybSearchIndex` builds one list from Money In, Spend, Move, Lend, Repayment, Carpool payment and manual Cash Flow rows (rows linked to those are skipped so a payment shows once); `ybSearchRun` filters by words, amount or date; results grouped by month with a net total (moves count 0). Not searched: pocket deposits, instalments, car expenses. |
 | insights.js | Insights screen (Home > Insights) and the card on Home. `insSafe` (left to spend until payday), `insUpcoming` (bills before payday and pocket shortfalls; also bills up to 14 days ahead and car, licence, school dates to 30 days), `insSpending` (day to day vs fixed, by category, against last cycle), `insPace`/`insGoals` (when a target is reached). Writes only `plan.spendPockets` and a spend's category, on tap. |
+| yearly.js | Reports > Compare & year. Any two months side by side (opens on this month vs last month, not saved) and a short page per year next to the year before: money in, spent, left over (`buildCFMonthData`), pocket balances without held money (`fundBalanceAsOf`), a year starts at its first Cash Flow month, carpool trips (`computeCarpoolMoney`), car-fund outflows, instalments and debt. Read only. |
 | info.js | ⓘ explainer popups |
 | sw.js | Service worker, `CACHE_VERSION`, `SHELL_ASSETS` |
 | fonts/ | Self-hosted woff2 (Syne, DM Mono, DM Sans, latin). Declared by `@font-face` in `app.css`, precached in `SHELL_ASSETS`. No Google Fonts link. |
@@ -219,3 +220,7 @@ Checked with the real backup in a browser as well as made-up data. NOT tested on
 
 ## v156e (1 Jan 2027): 2027 Monday holidays. OTA seq 30
 - `SA_HOLIDAYS` (carpool.js) now has 22 Mar 2027 and 27 Dec 2027 (21 Mar and 26 Dec fall on Sundays). Test: `tests/holidays.mjs`. The list ends at 2027: add 2028 before January 2028.
+
+## v156f (1 Jan 2027): month compare and year page. OTA seq 31
+- New `yearly.js` and Reports tile Compare & year (first tile). Test: `tests/yearly.mjs`.
+- Reports period buttons keep last year's Q4 from January to March (`buildReportPeriods`).
