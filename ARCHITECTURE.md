@@ -231,3 +231,9 @@ Checked with the real backup in a browser as well as made-up data. NOT tested on
 ## v156h (1 Jan 2027): Reports Owed to me matches the Owed to me screen. OTA seq 33
 - `loadBorrowReport` (money.js) now uses `calcPersonTotals` per person. Test: `tests/borrow-report.mjs`.
 - Compare & year shows month vs month and year vs year as tables: Description, older, newer, Difference (`yearly.js`), as on his payslip compare.
+
+## v156i (2 Jan 2027): light mode readable. OTA seq 34
+- Screens draw many dark blocks and pale text with inline colours. A block at the end of `app.css` (every rule starts with `:root.light`) re-tints them, so dark mode is not touched. Rebuild it with `python3 tools/light-css.py` after adding a new hard-coded colour.
+- Measured on the 27 Dec backup at 390px, light mode, text under 2.6:1 contrast on the tab pages: 105 before, 0 after. Not covered by that scan: pop-ups, statements, tapped-open panels, desktop width, real phone.
+
+Check round (Odin): form fields, chips and Quick Entry fare buttons got explicit light styles; light-mode accent green is now #4b8300 (was #5a9e00). Dark mode computed colours unchanged. Grey inactive bottom-nav labels stay pale (as before). Not seen on a real phone.
