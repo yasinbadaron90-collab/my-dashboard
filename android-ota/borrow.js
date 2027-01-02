@@ -271,9 +271,11 @@ function confirmBorrow(){
     pocket = funds.find(function(f){ return f.id === _cpLendSelectedPocketId; });
     if(!pocket){ alert('Pick which pocket the money comes out of.'); return; }
     var pocketBal = _cpLendBalance(pocket);
-    if(amount > pocketBal + 0.005){   // v149t: cent tolerance
+    var autoFeeAmt = account === 'FNB' ? FNB_IMMEDIATE_PAYMENT_FEE : 0;   // v156j
+    if(amount + autoFeeAmt > pocketBal + 0.005){   // v149t: cent tolerance
       alert('Only R' + Number(pocketBal).toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2})
-        + ' available in ' + pocket.name + '. Pick another pocket or a smaller amount.');
+        + ' available in ' + pocket.name + (autoFeeAmt ? ' (the R' + autoFeeAmt + ' FNB fee comes out too)' : '')
+        + '. Pick another pocket or a smaller amount.');
       return;
     }
   }
@@ -343,26 +345,36 @@ function confirmBorrow(){
   });
 
   // ── v148b — auto FNB immediate-payment fee ──────────────────────────────
-  // Real money via FNB always costs the R10 immediate-payment fee. Auto-add
-  // it as its own noPocketImpact statement-only entry — same shape the manual
-  // checkbox path already produces — so it shows on the statement without a
-  // second manual Borrow. Skipped when THIS entry is already noPocketImpact
-  // (nothing real was sent) or the bank isn't FNB. Fully independent entry:
-  // its own lendId/entryId, its own delete/reverse via the existing
-  // fee-removal flow (deleteBorrowEntry → _lendReverse) — no link back to
-  // the parent loan, so removing one never touches the other.
+  // Real money via FNB always costs the immediate-payment fee, so it leaves the
+  // same pocket as the loan (v156j: it used to be statement-only, which left the
+  // pocket higher than the bank). Own lendId/entryId and deposit/CF row, so
+  // edit and delete work on it alone. Skipped for statement-only loans.
   if(!noPocketImpact && account === 'FNB' && FNB_IMMEDIATE_PAYMENT_FEE > 0){
     var feeEntryId = uid();
     var feeLendId  = 'ln_' + uid();
-    borrowData[passenger].push({
+    var feeDepId   = uid();
+    var feeEntry = {
       id: feeEntryId, type:'borrow', amount: FNB_IMMEDIATE_PAYMENT_FEE, date: date,
       note: 'FNB immediate payment fee', account: account, paid:false,
-      originPocket: null, lendId: feeLendId, noPocketImpact: true, autoFee: true
+      originPocket: pocket.id, lendId: feeLendId, noPocketImpact: false, autoFee: true
+    };
+    borrowData[passenger].push(feeEntry);
+    pocket.deposits.push({
+      id: feeDepId, txnType: 'out', amount: FNB_IMMEDIATE_PAYMENT_FEE, date: date,
+      note: '💸 Lent to ' + passenger + ' · FNB immediate payment fee',
+      lendId: feeLendId, borrowEntryId: passenger + ':' + feeEntryId
     });
+    saveFunds();
+    var feeCfId = logBorrowToCashflow(passenger, FNB_IMMEDIATE_PAYMENT_FEE, date, account, 'carpool', feeLendId);
+    if(feeCfId) feeEntry.cfId = feeCfId;
+    if(typeof window._adjustBaselineForBank === 'function'){
+      window._adjustBaselineForBank(account, FNB_IMMEDIATE_PAYMENT_FEE);    // doorway IN
+      window._adjustBaselineForBank(account, -FNB_IMMEDIATE_PAYMENT_FEE);   // doorway OUT
+    }
     lendRecs.push({
       id: feeLendId, isCarpool: true, passenger: passenger, personName: passenger,
       entryId: feeEntryId, amount: FNB_IMMEDIATE_PAYMENT_FEE, date: date, bank: account,
-      pocketId: null, pocketDepId: null, cfId: null, noPocketImpact: true,
+      pocketId: pocket.id, pocketDepId: feeDepId, cfId: feeCfId, noPocketImpact: false,
       createdAt: new Date().toISOString()
     });
     saveBorrows();

@@ -237,3 +237,4 @@ Checked with the real backup in a browser as well as made-up data. NOT tested on
 - Measured on the 27 Dec backup at 390px, light mode, text under 2.6:1 contrast on the tab pages: 105 before, 0 after. Not covered by that scan: pop-ups, statements, tapped-open panels, desktop width, real phone.
 
 Check round (Odin): form fields, chips and Quick Entry fare buttons got explicit light styles; light-mode accent green is now #4b8300 (was #5a9e00). Dark mode computed colours unchanged. Grey inactive bottom-nav labels stay pale (as before). Not seen on a real phone.
+- v156j: the automatic FNB fee on a carpool loan now comes out of the same pocket as the loan (pocket deposit, Cash Flow row, own lend record). It was statement-only before, so the pocket sat higher than FNB by the fee. OTA seq 35.
